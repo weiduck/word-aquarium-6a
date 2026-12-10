@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>生字水族箱｜國語六上</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Hanzi Writer（中文筆順動畫引擎） -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <!-- 載入中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #f8fafc;
+    }
+
+    /* 楷體字型（用於生字顯示與手寫） */
+    .font-kai {
+      font-family: 'BiauKai', 'DFKai-SB', 'Kaiti TC', 'STKaiti', 'KaiTi', 'Noto Sans TC', serif;
+    }
+
+    /* Insaniquarium 經典頂部金屬海洋質感工具列 */
+    .tank-topbar {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 48%, #172554 100%);
+      border-bottom: 4px solid #38bdf8;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    /* 商店購買槽按鈕 */
+    .shop-slot {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
+      border: 2px solid #f0f9ff;
+      box-shadow: 0 4px 0 #0284c7, 0 6px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+    }
+    .shop-slot:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .shop-slot:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0284c7;
+    }
+    .shop-slot:disabled {
+      filter: grayscale(75%) brightness(0.75);
+      opacity: 0.72;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 #334155;
+    }
+
+    /* 警報閃爍紅框 */
+    @keyframes alarmPulse {
+      0%, 100% { box-shadow: inset 0 0 0 4px rgba(239, 68, 68, 0.9), 0 0 24px rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: inset 0 0 0 10px rgba(248, 113, 113, 0.35), 0 0 40px rgba(239, 68, 68, 0.95); }
+    }
+    .alarm-border {
+      animation: alarmPulse 0.75s ease-in-out infinite;
+    }
+
+    /* 水族箱畫布樣式 */
+    #aquarium-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* 十字格手寫板背景 */
+    .writing-grid {
+      background-color: #fffef9;
+      background-image:
+        linear-gradient(to right, transparent 49.5%, rgba(239, 68, 68, 0.35) 49.5%, rgba(239, 68, 68, 0.35) 50.5%, transparent 50.5%),
+        linear-gradient(to bottom, transparent 49.5%, rgba(239, 68, 68, 0.35) 49.5%, rgba(239, 68, 68, 0.35) 50.5%, transparent 50.5%);
+    }
+
+    /* 玻璃彈窗 */
+    .glass-modal {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      color: #0f172a;
+    }
+
+    /* 通用按壓回饋 */
+    .btn-press {
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-press:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    /* 通知橫幅 */
+    @keyframes toastPop {
+      0% { transform: translate(-50%, -120%); opacity: 0; }
+      14%, 86% { transform: translate(-50%, 0); opacity: 1; }
+      100% { transform: translate(-50%, -120%); opacity: 0; }
+    }
+    .toast-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      z-index: 90;
+      animation: toastPop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== 頂部 Insaniquarium 經典購買工具列 ==================== -->
+  <header class="tank-topbar px-2 sm:px-3 py-2 shrink-0 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+
+      <!-- 購買槽群組 (6 大經典槽位) -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5 flex-1">
+        <!-- 1. 買生字魚 -->
+        <button id="slot-fish" onclick="buyFish()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[78px] sm:min-w-[94px] flex flex-col items-center text-sky-950 shrink-0" title="購買一條新的課本生字魚">
+          <span class="text-xl sm:text-2xl leading-none">🐠</span>
+          <span class="text-xs sm:text-sm font-black leading-tight mt-0.5">生字魚</span>
+          <span id="cost-fish" class="text-xs sm:text-sm font-black text-amber-800 bg-amber-200/90 px-2 rounded-full mt-0.5">$50</span>
+        </button>
+
+        <!-- 2. 升級飼料 -->
+        <button id="slot-food" onclick="upgradeFood()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[78px] sm:min-w-[94px] flex flex-col items-center text-sky-950 shrink-0" title="升級飼料營養，讓魚長得更快！">
+          <span id="icon-food" class="text-xl sm:text-2xl leading-none">🟢</span>
+          <span id="label-food" class="text-xs sm:text-sm font-black leading-tight mt-0.5">飼料 Lv.1</span>
+          <span id="cost-food" class="text-xs sm:text-sm font-black text-amber-800 bg-amber-200/90 px-2 rounded-full mt-0.5">$120</span>
+        </button>
+
+        <!-- 3. 投餵上限 -->
+        <button id="slot-cap" onclick="upgradeFoodCap()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[78px] sm:min-w-[94px] flex flex-col items-center text-sky-950 shrink-0" title="增加同時可投餵的飼料顆數">
+          <span class="text-xl sm:text-2xl leading-none">🫧</span>
+          <span id="label-cap" class="text-xs sm:text-sm font-black leading-tight mt-0.5">上限 3顆</span>
+          <span id="cost-cap" class="text-xs sm:text-sm font-black text-amber-800 bg-amber-200/90 px-2 rounded-full mt-0.5">$140</span>
+        </button>
+
+        <!-- 4. 撿幣蝸牛幫手 -->
+        <button id="slot-snail" onclick="buySnail()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[78px] sm:min-w-[94px] flex flex-col items-center text-sky-950 shrink-0" title="召喚小蝸牛在缸底自動撿金幣與鑽石！">
+          <span class="text-xl sm:text-2xl leading-none">🐌</span>
+          <span id="label-snail" class="text-xs sm:text-sm font-black leading-tight mt-0.5">撿幣蝸牛</span>
+          <span id="cost-snail" class="text-xs sm:text-sm font-black text-amber-800 bg-amber-200/90 px-2 rounded-full mt-0.5">$180</span>
+        </button>
+
+        <!-- 5. 雷射升級 -->
+        <button id="slot-laser" onclick="upgradeLaser()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[78px] sm:min-w-[94px] flex flex-col items-center text-sky-950 shrink-0" title="升級防禦雷射砲，擊退海怪更輕鬆！">
+          <span class="text-xl sm:text-2xl leading-none">⚡</span>
+          <span id="label-laser" class="text-xs sm:text-sm font-black leading-tight mt-0.5">雷射 Lv.1</span>
+          <span id="cost-laser" class="text-xs sm:text-sm font-black text-amber-800 bg-amber-200/90 px-2 rounded-full mt-0.5">$200</span>
+        </button>
+
+        <!-- 6. 過關珊瑚彩蛋 (3 階段孵化過關) -->
+        <button id="slot-egg" onclick="buyEggPiece()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[84px] sm:min-w-[100px] flex flex-col items-center text-sky-950 shrink-0 !bg-gradient-to-b !from-amber-100 !to-amber-300 !border-amber-100" title="購買 3 階段珊瑚彩蛋即可孵化神獸過關！">
+          <span id="icon-egg" class="text-xl sm:text-2xl leading-none">🥚</span>
+          <span id="label-egg" class="text-xs sm:text-sm font-black leading-tight mt-0.5">彩蛋 0/3</span>
+          <span id="cost-egg" class="text-xs sm:text-sm font-black text-rose-800 bg-white/90 px-2 rounded-full mt-0.5">$300</span>
+        </button>
+      </div>
+
+      <!-- 右側金幣顯示與系統功能 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 錢包金幣顯示 (Insaniquarium 經典綠色電子錶風格) -->
+        <div class="bg-slate-950/90 border-2 border-cyan-400 rounded-xl px-3.5 py-1 flex flex-col items-end min-w-[102px] shadow-inner">
+          <span class="text-[11px] font-bold text-cyan-300 tracking-wider leading-none">貝殼金幣</span>
+          <span id="hud-money" class="text-xl sm:text-2xl font-black text-emerald-400 leading-tight font-mono">$150</span>
+        </div>
+
+        <!-- 音效開關 -->
+        <button id="btn-sound" onclick="toggleSound()" class="btn-press w-11 h-11 rounded-xl bg-sky-800/80 hover:bg-sky-700 border border-sky-400/60 flex items-center justify-center text-xl" title="切換音效">
+          🔊
+        </button>
+
+        <!-- 暫停按鈕 -->
+        <button id="btn-pause" onclick="togglePause()" class="btn-press w-11 h-11 rounded-xl bg-sky-800/80 hover:bg-sky-700 border border-sky-400/60 flex items-center justify-center text-xl" title="暫停 / 繼續">
+          ⏸️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 中央主要水族箱舞台 ==================== -->
+  <main id="tank-container" class="relative flex-1 w-full overflow-hidden bg-sky-900">
+    <!-- 60FPS 即時水族箱 Canvas -->
+    <canvas id="aquarium-canvas"></canvas>
+
+    <!-- 頂部浮動狀態徽章 (復育進度 / 海怪倒數) -->
+    <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10">
+      <div class="bg-slate-900/75 backdrop-blur-md border-2 border-cyan-300/50 rounded-2xl px-4 py-2 flex items-center gap-2.5 text-sm sm:text-base font-black shadow-lg">
+        <span class="text-lg">🪸</span>
+        <span>生字復育：<span id="hud-mastered" class="text-amber-300">0 / 0</span></span>
+        <span class="hidden sm:inline text-cyan-200/80">|</span>
+        <span class="hidden sm:inline text-cyan-200">魚群：<span id="hud-fish-count">2</span></span>
+      </div>
+
+      <!-- 海怪警報橫幅 (入侵時顯示) -->
+      <div id="alien-warning-banner" class="hidden bg-rose-600/95 border-2 border-amber-300 text-white px-4 py-2 rounded-2xl font-black text-sm sm:text-base shadow-xl animate-bounce flex items-center gap-2">
+        <span>🚨 汙染海怪入侵！點擊海怪或答對生字發射超級雷射！</span>
+      </div>
+
+      <div class="bg-slate-900/75 backdrop-blur-md border-2 border-cyan-300/50 rounded-2xl px-4 py-2 text-sm font-bold text-cyan-100 hidden md:block">
+        💡 點水面投飼料($5) ・ 點金幣撿錢
+      </div>
+    </div>
+
+    <!-- 海怪入侵專用：生字弱點超級雷射砲面板 (只在海怪出現時浮現於底部) -->
+    <div id="alien-quiz-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl bg-slate-950/92 backdrop-blur-md border-2 border-rose-400 rounded-2xl p-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <span class="text-sm font-black px-3 py-1 rounded-full bg-rose-500 text-white shrink-0">⚡ 超級雷射</span>
+        <span id="alien-quiz-prompt" class="text-base sm:text-xl font-black text-amber-300 flex-1 text-center">題目載入中...</span>
+        <span class="text-sm font-bold text-rose-200 hidden sm:inline shrink-0">答對重創 50%！</span>
+      </div>
+      <div id="alien-quiz-options" class="grid grid-cols-4 gap-2.5">
+        <!-- 由 JS 生成 4 個生字砲彈按鈕 -->
+      </div>
+    </div>
+
+    <!-- 暫停遮罩 -->
+    <div id="pause-overlay" class="hidden absolute inset-0 z-30 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+      <div class="glass-modal rounded-3xl p-7 max-w-sm w-full text-center border-2 border-cyan-300 shadow-2xl">
+        <div class="text-6xl mb-2">⏸️</div>
+        <h2 class="text-3xl font-black text-sky-900">水族箱暫停中</h2>
+        <p class="text-base font-bold text-slate-600 mt-2 mb-6">生字魚群正在原地休息，準備好就繼續守護珊瑚礁吧！</p>
+        <div class="flex flex-col gap-3">
+          <button onclick="togglePause()" class="btn-press w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white font-black text-lg shadow-md">
+            ▶️ 繼續養魚
+          </button>
+          <button onclick="resetGame()" class="btn-press w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base">
+            🔄 重新開始新水族箱
+          </button>
+          <button onclick="openLessonPicker()" class="btn-press w-full py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-base">
+            📚 換一課
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 底部生字互動功能列 ==================== -->
+  <footer class="bg-slate-950/95 border-t-2 border-cyan-500/50 px-3 py-2.5 shrink-0 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- 課本生字互動三大按鈕 -->
+      <div class="flex items-center gap-2.5 flex-1 justify-center sm:justify-start">
+        <button onclick="openSupplyQuiz()" class="btn-press px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 font-black text-sm sm:text-base shadow-md flex items-center gap-2">
+          <span class="text-lg">🎓</span>
+          <span>答生字賺金幣 & 飼料雨</span>
+        </button>
+
+        <button onclick="openWriteModal()" class="btn-press px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-sm sm:text-base shadow-md flex items-center gap-2">
+          <span class="text-lg">🖌️</span>
+          <span>筆順示範領 $100</span>
+        </button>
+
+        <button onclick="openGalleryModal()" class="btn-press px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-sm sm:text-base shadow-md flex items-center gap-2">
+          <span class="text-lg">📖</span>
+          <span><span class="n-chars">0</span>字圖鑑</span>
+        </button>
+      </div>
+
+      <!-- 玩法快速提示 -->
+      <div class="hidden xl:flex items-center gap-3 text-sm font-bold text-cyan-200/95">
+        <span>🐟 小魚吃飼料變大魚</span>
+        <span>💰 大魚會吐金幣與鑽石</span>
+        <span>🥚 買齊 3 階段彩蛋即過關</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 彈窗 1：生字補給測驗 (賺金幣 + 黃金飼料雨) ==================== -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-modal w-full max-w-xl rounded-3xl border-2 border-amber-300 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-400 to-orange-500 text-amber-950 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">🎓</span>
+          <div>
+            <h3 class="font-black text-lg sm:text-xl leading-tight">生字補給站（答對送 $60 + 黃金飼料雨）</h3>
+            <p class="text-sm font-bold text-amber-900/85">融合注音、部首、筆畫與課本成語填空</p>
+          </div>
+        </div>
+        <button onclick="closeSupplyQuiz()" class="btn-press w-10 h-10 rounded-xl bg-amber-950/15 hover:bg-amber-950/25 font-black text-lg">✕</button>
+      </div>
+
+      <div class="p-6">
+        <div class="text-center mb-5">
+          <div class="flex items-center justify-center gap-2.5 mb-2.5">
+            <span id="sq-tag" class="inline-block text-sm font-black px-3.5 py-1 rounded-full bg-sky-100 text-sky-700">題目類型</span>
+            <button type="button" onclick="speakSupplyQuestion()" class="btn-press text-sm font-black px-3.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 flex items-center gap-1" title="朗讀題目">
+              <span>🔊</span><span>朗讀題目</span>
+            </button>
+          </div>
+          <div id="sq-bigchar" class="hidden font-kai text-7xl font-bold text-sky-900 my-1.5">珊</div>
+          <h4 id="sq-question" class="text-xl sm:text-2xl font-black text-slate-800 leading-snug">題目載入中...</h4>
+          <p id="sq-hint" class="text-sm sm:text-base font-bold text-slate-500 mt-1.5"></p>
+        </div>
+
+        <div id="sq-options" class="grid grid-cols-2 gap-3"></div>
+
+        <div id="sq-feedback" class="hidden rounded-2xl p-4 border-2 mt-4">
+          <div id="sq-fb-title" class="font-black text-base sm:text-lg mb-1.5"></div>
+          <p id="sq-fb-tip" class="text-sm sm:text-base font-bold text-slate-700 leading-relaxed mb-3.5"></p>
+          <div class="flex gap-2.5">
+            <button onclick="loadSupplyQuestion()" class="btn-press flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base">➡️ 下一題</button>
+            <button onclick="closeSupplyQuiz()" class="btn-press flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base">🐠 回水族箱看飼料雨</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：生字筆順動畫示範室 (自動一筆一畫，完成送 $100) ==================== -->
+  <div id="modal-write" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-modal w-full max-w-3xl max-h-[94vh] rounded-3xl border-2 border-rose-300 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">🖌️</span>
+          <div>
+            <h3 class="font-black text-lg sm:text-xl leading-tight">生字筆順動畫示範室（觀看示範即領 $100）</h3>
+            <p class="text-sm font-bold text-rose-100">專為投影與課堂書空設計：按下播放一筆一畫唸出筆順</p>
+          </div>
+        </div>
+        <button onclick="closeWriteModal()" class="btn-press w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 font-black text-lg">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+        <!-- 15 字快速選字列 -->
+        <div id="write-strip" class="flex gap-2 overflow-x-auto pb-2.5 mb-3"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+          <!-- 左側十字格自動筆順動畫區 -->
+          <div class="flex flex-col items-center">
+            <div class="flex items-center justify-between w-64 sm:w-72 mb-2">
+              <span id="stroke-progress-badge" class="text-sm font-black px-3 py-1 rounded-full bg-rose-100 text-rose-700">準備播放...</span>
+              <div class="flex items-center gap-1">
+                <button id="spd-slow" onclick="setStrokeSpeed(0.55)" class="btn-press px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-sky-600 text-white">慢速</button>
+                <button id="spd-normal" onclick="setStrokeSpeed(1.0)" class="btn-press px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-slate-200 text-slate-700">正常</button>
+                <button id="spd-fast" onclick="setStrokeSpeed(1.8)" class="btn-press px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-slate-200 text-slate-700">快速</button>
+              </div>
+            </div>
+
+            <div id="write-wrap" class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl border-4 border-rose-300 shadow-inner overflow-hidden writing-grid flex items-center justify-center">
+              <!-- HanziWriter 筆順動畫容器 -->
+              <div id="hanzi-writer-target" class="relative z-10 w-full h-full flex items-center justify-center"></div>
+              <!-- 離線或字庫缺少時的備用顯示 -->
+              <div id="write-fallback" class="hidden relative z-10 w-full h-full flex flex-col items-center justify-center">
+                <div id="write-fallback-char" class="font-kai text-[175px] leading-none text-slate-800 transition-all duration-700">珊</div>
+                <span class="text-sm font-bold text-rose-500 mt-1">（已啟用楷體示範模式）</span>
+              </div>
+            </div>
+
+            <!-- 投影機友善控制按鈕列 -->
+            <div class="grid grid-cols-2 gap-2.5 w-64 sm:w-72 mt-3.5">
+              <button onclick="playAutoStrokes()" class="btn-press py-2.5 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-sm sm:text-base shadow-sm">▶️ 播放</button>
+              <button onclick="playNextStroke()" class="btn-press py-2.5 px-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm sm:text-base shadow-sm">⏭️ 單筆示範</button>
+              <button id="btn-toggle-loop" onclick="toggleLoopStrokes()" class="btn-press py-2.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-sm sm:text-base">🔁 循環：關</button>
+              <button id="btn-toggle-guide" onclick="toggleWriteGuide()" class="btn-press py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm sm:text-base">👁️ 隱藏底字</button>
+            </div>
+
+            <button onclick="submitWriting()" class="btn-press w-64 sm:w-72 mt-2.5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow-md">
+              ✨ 書空完成！領 $100 換下一字
+            </button>
+          </div>
+
+          <!-- 右側生字資訊 -->
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3.5">
+                <div id="wi-char" class="font-kai text-6xl font-bold text-sky-900 bg-white w-20 h-20 rounded-2xl border-2 border-sky-200 flex items-center justify-center">珊</div>
+                <div>
+                  <div id="wi-zhuyin" class="text-3xl font-black text-rose-600">ㄕㄢ</div>
+                  <div id="wi-meta" class="text-sm sm:text-base font-bold text-slate-600">玉部・共 9 畫</div>
+                </div>
+              </div>
+              <button type="button" onclick="speakCurrentWriteChar()" class="btn-press px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-sm shadow-sm flex flex-col items-center leading-tight shrink-0" title="朗讀生字、注音、部首與筆畫">
+                <span class="text-xl">🔊</span>
+                <span>朗讀生字</span>
+              </button>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <div class="text-sm font-black text-amber-800 mb-1">📌 課本書寫小叮嚀</div>
+              <div id="wi-tip" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed"></div>
+            </div>
+            <div class="bg-white border border-sky-200 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="text-sm font-black text-sky-700">💬 常見語詞（點擊單獨朗讀）</div>
+              </div>
+              <div id="wi-words" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-sm font-bold text-rose-700">
+              💡 課堂小技巧：按下「▶️ 播放」會一筆一畫唸出筆順，也可點擊上方語詞跟著唸！
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：15 個生字圖鑑 ==================== -->
+  <div id="modal-gallery" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-modal w-full max-w-4xl max-h-[90vh] rounded-3xl border-2 border-emerald-300 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">📖</span>
+          <div>
+            <h3 class="font-black text-lg sm:text-xl leading-tight"><span class="lesson-label"></span> <span class="n-chars">0</span> 個生字圖鑑</h3>
+            <p class="text-sm font-bold text-emerald-100">養出對應生字魚、答題或觀看筆順即可點亮復育！</p>
+          </div>
+        </div>
+        <button onclick="closeGalleryModal()" class="btn-press w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 font-black text-lg">✕</button>
+      </div>
+      <div id="gallery-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：過關勝利 / 訊息提示框 ==================== -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-md rounded-3xl p-6 text-center border-4 border-amber-300 shadow-2xl">
+      <div class="text-6xl mb-2">👑🪸🐠</div>
+      <h2 class="text-3xl font-black text-sky-900">珊瑚彩蛋孵化成功！</h2>
+      <p class="text-base font-bold text-slate-600 mt-2 mb-5 leading-relaxed">
+        太厲害了！你成功守護了瘋狂生字水族箱，孵化出傳說級的繽紛珊瑚礁神獸，並學會了<span class="lesson-label"></span>的 <span class="n-chars">0</span> 個生字！
+      </p>
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
+          <div class="text-sm font-bold text-sky-600">復育生字數</div>
+          <div id="vic-mastered" class="text-2xl font-black text-sky-900">0 / 0</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <div class="text-sm font-bold text-amber-600">擊退海怪數</div>
+          <div id="vic-aliens" class="text-2xl font-black text-amber-700">0 隻</div>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="continueEndless()" class="btn-press flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow-md">
+          🌊 繼續無盡養魚
+        </button>
+        <button onclick="resetGame()" class="btn-press flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-base">
+          🔄 重開新局
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== 開場：選課 ==================== -->
+  <div id="modal-lesson" class="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-md rounded-3xl p-6 text-center border-4 border-cyan-300 shadow-2xl">
+      <div class="text-6xl mb-2">🐠🪸</div>
+      <h2 class="text-3xl font-black text-sky-900">生字水族箱</h2>
+      <p class="text-base font-bold text-slate-600 mt-1 mb-5">國語六上（南一）｜你要練第幾課？</p>
+      <div class="flex flex-col gap-3">
+        <button onclick="chooseLesson(10)" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md flex items-center justify-between px-5">
+          <span class="text-2xl font-black">第十課</span>
+          <span class="text-left flex-1 ml-4"><span class="block text-xl font-black">〈戲術〉</span><span class="block font-kai text-lg text-cyan-50 tracking-widest">亦傾頃猶墊舀…</span></span>
+          <span class="text-base font-bold bg-white/25 rounded-full px-3 py-1">18 字</span>
+        </button>
+        <button onclick="chooseLesson(11)" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md flex items-center justify-between px-5">
+          <span class="text-2xl font-black">第十一課</span>
+          <span class="text-left flex-1 ml-4"><span class="block text-xl font-black">〈紀念照〉</span><span class="block font-kai text-lg text-cyan-50 tracking-widest">斥肅遍玄痘腫…</span></span>
+          <span class="text-base font-bold bg-white/25 rounded-full px-3 py-1">18 字</span>
+        </button>
+        <button onclick="chooseLesson(12)" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md flex items-center justify-between px-5">
+          <span class="text-2xl font-black">第十二課</span>
+          <span class="text-left flex-1 ml-4"><span class="block text-xl font-black">〈少年筆耕〉</span><span class="block font-kai text-lg text-cyan-50 tracking-widest">拮据抄躡仿昨…</span></span>
+          <span class="text-base font-bold bg-white/25 rounded-full px-3 py-1">19 字</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂輕量訊息框 (取代 alert) -->
+  <div id="modal-msg" class="hidden fixed inset-0 z-[80] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-sm rounded-3xl p-6 text-center border-2 border-sky-200 shadow-2xl">
+      <div id="msg-emoji" class="text-5xl mb-2">💡</div>
+      <h4 id="msg-title" class="text-xl font-black text-slate-800">提示</h4>
+      <p id="msg-body" class="text-base font-bold text-slate-600 mt-1.5 mb-5"></p>
+      <button onclick="closeMsg()" class="btn-press w-full py-2.5 rounded-xl bg-sky-600 text-white font-black text-base">知道了</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       一、南一國語六上 L10–L12 生字資料庫（出處：教師手冊各課「識字教學」頁）
+       ========================================================================= */
+    const LESSONS = {"10": {"title": "戲術", "chars": [{"char": "亦", "zhuyin": "ㄧˋ", "radical": "亠", "radStrokes": 2, "totalStrokes": 6, "tip": "也、也是、又。", "words": ["亦師亦友", "亦步亦趨", "不亦樂乎"], "sentence": "李老師和我們亦師＿友，感情很好。"}, {"char": "傾", "zhuyin": "ㄑㄧㄥ", "radical": "人", "radStrokes": 2, "totalStrokes": 13, "tip": "倒出。", "words": ["傾盆", "傾盆大雨", "傾聽"], "sentence": "午後突然下起「＿盆大雨」。"}, {"char": "頃", "zhuyin": "ㄑㄧㄥˇ", "radical": "頁", "radStrokes": 9, "totalStrokes": 11, "tip": "短時間。", "words": ["俄頃", "頃刻", "碧波萬頃"], "sentence": "魔術師一揮手，「俄＿」之間杯子就不見了。"}, {"char": "猶", "zhuyin": "ㄧㄡˊ", "radical": "犬", "radStrokes": 4, "totalStrokes": 12, "tip": "依然。", "words": ["猶存", "猶豫", "記憶猶新"], "sentence": "那場表演太精采，過了好久印象「＿存」。"}, {"char": "墊", "zhuyin": "ㄉㄧㄢˋ", "radical": "土", "radStrokes": 3, "totalStrokes": 14, "tip": "鋪在下面的東西。", "words": ["椅墊", "墊底", "鋪墊"], "sentence": "坐久了屁股痛，快拿個「椅＿」來坐。"}, {"char": "舀", "zhuyin": "ㄧㄠˇ", "radical": "臼", "radStrokes": 6, "totalStrokes": 10, "tip": "用瓢、勺、舀子等汲取液體。", "words": ["舀湯", "舀水", "舀起"], "sentence": "媽媽用湯匙「＿湯」給我喝。"}, {"char": "複", "zhuyin": "ㄈㄨˋ", "radical": "衣", "radStrokes": 6, "totalStrokes": 14, "tip": "重、又、再次。", "words": ["複習", "複雜", "重複"], "sentence": "考試前要記得好好「＿習」。"}, {"char": "蕩", "zhuyin": "ㄉㄤˋ", "radical": "艸", "radStrokes": 6, "totalStrokes": 16, "tip": "廣大、浩大。", "words": ["浩蕩", "蕩鞦韆", "空蕩蕩"], "sentence": "遊行隊伍聲勢「浩＿」，走過大街。"}, {"char": "勾", "zhuyin": "ㄍㄡ", "radical": "勹", "radStrokes": 2, "totalStrokes": 4, "tip": "挑動、引發。", "words": ["勾動", "勾選", "勾肩搭背"], "sentence": "精采的開場一下子就「＿動」大家的好奇心。"}, {"char": "篇", "zhuyin": "ㄆㄧㄢ", "radical": "竹", "radStrokes": 6, "totalStrokes": 15, "tip": "首尾完整的文章。", "words": ["篇章", "長篇", "一篇"], "sentence": "我今天寫了一「＿」作文。"}, {"char": "鉅", "zhuyin": "ㄐㄩˋ", "radical": "金", "radStrokes": 8, "totalStrokes": 13, "tip": "大、多。", "words": ["鉅款", "鉅額", "鉅細靡遺"], "sentence": "他把中獎的「＿款」全部捐出去。"}, {"char": "靡", "zhuyin": "ㄇㄧˇ", "radical": "非", "radStrokes": 8, "totalStrokes": 19, "tip": "沒有。", "words": ["靡不稱慶", "鉅細靡遺"], "sentence": "表演成功，全場「＿不稱慶」。"}, {"char": "嘖", "zhuyin": "ㄗㄜˊ", "radical": "口", "radStrokes": 3, "totalStrokes": 14, "tip": "狀聲詞。形容咂嘴聲。", "words": ["嘖嘖作聲", "嘖嘖稱奇"], "sentence": "觀眾看得「＿嘖稱奇」，覺得太神奇了。"}, {"char": "述", "zhuyin": "ㄕㄨˋ", "radical": "辵", "radStrokes": 7, "totalStrokes": 9, "tip": "說明、記錄。", "words": ["口述", "敘述", "描述"], "sentence": "請你把剛剛看到的事情「口＿」一遍。"}, {"char": "鑼", "zhuyin": "ㄌㄨㄛˊ", "radical": "金", "radStrokes": 8, "totalStrokes": 27, "tip": "樂器名。屬打擊樂器，銅製的淺平圓盤。", "words": ["銅鑼", "敲鑼打鼓", "鑼鼓喧天"], "sentence": "表演開始前，先敲響「銅＿」。"}, {"char": "俐", "zhuyin": "ㄌㄧˋ", "radical": "人", "radStrokes": 2, "totalStrokes": 9, "tip": "言語或動作簡潔明快。", "words": ["俐落", "伶俐", "口齒伶俐"], "sentence": "他動作「＿落」，三兩下就收拾好了。"}, {"char": "詫", "zhuyin": "ㄔㄚˋ", "radical": "言", "radStrokes": 7, "totalStrokes": 13, "tip": "驚訝。", "words": ["驚詫", "詫異"], "sentence": "杯子突然變成鴿子，大家都很「驚＿」。"}, {"char": "莫", "zhuyin": "ㄇㄛˋ", "radical": "艸", "radStrokes": 6, "totalStrokes": 11, "tip": "不能、無法。", "words": ["莫測高深", "莫名其妙", "愛莫能助"], "sentence": "魔術師的手法「＿測高深」，誰也看不出破綻。"}]}, "11": {"title": "紀念照", "chars": [{"char": "斥", "zhuyin": "ㄔˋ", "radical": "斤", "radStrokes": 4, "totalStrokes": 5, "tip": "責罵。", "words": ["痛斥", "斥責", "排斥"], "sentence": "他做錯事，被爸爸「痛＿」一頓。"}, {"char": "肅", "zhuyin": "ㄙㄨˋ", "radical": "聿", "radStrokes": 6, "totalStrokes": 12, "tip": "莊重、莊嚴。", "words": ["肅穆", "嚴肅", "肅靜"], "sentence": "典禮開始，會場氣氛很「嚴＿」。"}, {"char": "遍", "zhuyin": "ㄅㄧㄢˋ", "radical": "辵", "radStrokes": 7, "totalStrokes": 13, "tip": "量詞。計算動作頭尾經歷的單位。", "words": ["朗誦三遍", "普遍", "遍地"], "sentence": "老師要我們把課文朗讀三「＿」。"}, {"char": "玄", "zhuyin": "ㄒㄩㄢˊ", "radical": "玄", "radStrokes": 5, "totalStrokes": 5, "tip": "深遠奧妙。", "words": ["玄妙", "玄機", "玄關"], "sentence": "這個魔術看起來很「＿妙」。"}, {"char": "痘", "zhuyin": "ㄉㄡˋ", "radical": "疒", "radStrokes": 5, "totalStrokes": 12, "tip": "皮膚因細菌感染等原因生成的膿皰、丘疹。", "words": ["水痘", "痘痘", "青春痘"], "sentence": "弟弟長了「水＿」，要在家休息。"}, {"char": "腫", "zhuyin": "ㄓㄨㄥˇ", "radical": "肉", "radStrokes": 6, "totalStrokes": 13, "tip": "皮肉浮脹。", "words": ["浮腫", "紅腫", "腫脹"], "sentence": "被蚊子叮到的地方「紅＿」了。"}, {"char": "敷", "zhuyin": "ㄈㄨ", "radical": "攴", "radStrokes": 4, "totalStrokes": 15, "tip": "塗抹、鋪放。", "words": ["敷藥", "冰敷", "敷衍"], "sentence": "腳扭到了，趕快用冰塊「冰＿」。"}, {"char": "央", "zhuyin": "ㄧㄤ", "radical": "大", "radStrokes": 3, "totalStrokes": 5, "tip": "懇請。", "words": ["央請", "央求", "中央"], "sentence": "學校的「中＿」有一棵大樹。"}, {"char": "瞞", "zhuyin": "ㄇㄢˊ", "radical": "目", "radStrokes": 5, "totalStrokes": 16, "tip": "欺騙、隱藏。", "words": ["欺瞞", "隱瞞", "瞞天過海"], "sentence": "做錯事要誠實，不可以「欺＿」別人。"}, {"char": "庭", "zhuyin": "ㄊㄧㄥˊ", "radical": "广", "radStrokes": 3, "totalStrokes": 10, "tip": "院子、大廳臺階前的空地。", "words": ["庭園", "家庭", "法庭"], "sentence": "我們一家人在「＿園」裡拍照。"}, {"char": "徽", "zhuyin": "ㄏㄨㄟ", "radical": "彳", "radStrokes": 3, "totalStrokes": 17, "tip": "標幟。", "words": ["徽章", "校徽", "國徽"], "sentence": "制服上繡著學校的「校＿」。"}, {"char": "袖", "zhuyin": "ㄒㄧㄡˋ", "radical": "衣", "radStrokes": 6, "totalStrokes": 10, "tip": "衣服從肩到手腕的部分。", "words": ["衣袖", "袖子", "長袖"], "sentence": "天氣冷了，要穿長「＿」衣服。"}, {"char": "擤", "zhuyin": "ㄒㄧㄥˇ", "radical": "手", "radStrokes": 4, "totalStrokes": 17, "tip": "用手捏住鼻子用力呼氣，排除鼻中異物。", "words": ["擤鼻子", "擤鼻涕"], "sentence": "感冒了，要用衛生紙「＿鼻子」。"}, {"char": "涕", "zhuyin": "ㄊㄧˋ", "radical": "水", "radStrokes": 4, "totalStrokes": 10, "tip": "鼻水。", "words": ["鼻涕", "痛哭流涕"], "sentence": "感冒時一直流「鼻＿」。"}, {"char": "鎂", "zhuyin": "ㄇㄟˇ", "radical": "金", "radStrokes": 8, "totalStrokes": 17, "tip": "化學元素，燃燒時會發出強光。", "words": ["鎂粉", "鎂光燈"], "sentence": "拍照時「＿光燈」一閃，好刺眼。"}, {"char": "泛", "zhuyin": "ㄈㄢˋ", "radical": "水", "radStrokes": 4, "totalStrokes": 8, "tip": "呈現、透著。", "words": ["泛白", "廣泛", "泛舟"], "sentence": "那件舊衣服洗到領口都「＿白」了。"}, {"char": "枇", "zhuyin": "ㄆㄧˊ", "radical": "木", "radStrokes": 4, "totalStrokes": 8, "tip": "植物名。果實淡黃色或橙黃色，味甘美。", "words": ["枇杷", "枇杷膏"], "sentence": "「＿杷」是一種淡黃色的水果。"}, {"char": "杷", "zhuyin": "ㄆㄚˊ", "radical": "木", "radStrokes": 4, "totalStrokes": 8, "tip": "植物名。枇杷，果實可食，葉和核可入藥。", "words": ["枇杷", "枇杷樹"], "sentence": "咳嗽時可以喝「枇＿膏」。"}]}, "12": {"title": "少年筆耕", "chars": [{"char": "拮", "zhuyin": "ㄐㄧㄝˊ", "radical": "手", "radStrokes": 4, "totalStrokes": 9, "tip": "境況窘迫，多指經濟困難。", "words": ["拮据"], "sentence": "他家生活「＿据」，常常省吃儉用。"}, {"char": "据", "zhuyin": "ㄐㄩ", "radical": "手", "radStrokes": 4, "totalStrokes": 11, "tip": "境況窘迫，多指經濟困難。", "words": ["拮据"], "sentence": "爸爸收入少，家裡經濟「拮＿」。"}, {"char": "抄", "zhuyin": "ㄔㄠ", "radical": "手", "radStrokes": 4, "totalStrokes": 7, "tip": "謄寫，照原樣書寫。", "words": ["抄書", "抄寫", "抄襲"], "sentence": "為了多賺錢，爸爸晚上在家「＿書」。"}, {"char": "躡", "zhuyin": "ㄋㄧㄝˋ", "radical": "足", "radStrokes": 7, "totalStrokes": 25, "tip": "放輕腳步行走。", "words": ["躡足", "躡手躡腳"], "sentence": "怕吵醒家人，他「＿手躡腳」走進房間。"}, {"char": "仿", "zhuyin": "ㄈㄤˇ", "radical": "人", "radStrokes": 2, "totalStrokes": 6, "tip": "依樣學習。", "words": ["仿冒", "模仿", "仿造"], "sentence": "這個包包是「＿冒」的假貨。"}, {"char": "昨", "zhuyin": "ㄗㄨㄛˊ", "radical": "日", "radStrokes": 4, "totalStrokes": 9, "tip": "昨天，今天的前一天。", "words": ["昨日", "昨天", "昨晚"], "sentence": "「＿天」晚上我很早就睡了。"}, {"char": "辯", "zhuyin": "ㄅㄧㄢˋ", "radical": "辛", "radStrokes": 7, "totalStrokes": 21, "tip": "爭論是非曲直。", "words": ["辯護", "辯論", "爭辯"], "sentence": "律師在法庭上幫他「＿護」。"}, {"char": "憊", "zhuyin": "ㄅㄟˋ", "radical": "心", "radStrokes": 4, "totalStrokes": 16, "tip": "疲困。", "words": ["憊色", "疲憊"], "sentence": "連續熬夜，他臉上滿是「疲＿」。"}, {"char": "熬", "zhuyin": "ㄠˊ", "radical": "火", "radStrokes": 4, "totalStrokes": 15, "tip": "勉強支撐、忍耐。", "words": ["熬夜", "熬湯", "煎熬"], "sentence": "不要常常「＿夜」，對身體不好。"}, {"char": "瘦", "zhuyin": "ㄕㄡˋ", "radical": "疒", "radStrokes": 5, "totalStrokes": 15, "tip": "體態不豐滿，脂肪少。與「胖」、「肥」相對。", "words": ["瘦弱", "瘦小", "消瘦"], "sentence": "他生病後變得很「＿弱」。"}, {"char": "咳", "zhuyin": "ㄎㄜˊ", "radical": "口", "radStrokes": 3, "totalStrokes": 9, "tip": "氣管受刺激，把痰或氣體用力排出。", "words": ["咳嗽", "乾咳"], "sentence": "感冒時一直「＿嗽」。"}, {"char": "徒", "zhuyin": "ㄊㄨˊ", "radical": "彳", "radStrokes": 3, "totalStrokes": 10, "tip": "白白的、平白。", "words": ["徒勞", "徒步", "學徒"], "sentence": "方法不對，再努力也只是「＿勞」無功。"}, {"char": "懊", "zhuyin": "ㄠˋ", "radical": "心", "radStrokes": 4, "totalStrokes": 16, "tip": "悔恨。", "words": ["懊惱", "懊悔"], "sentence": "考試粗心寫錯，他非常「＿惱」。"}, {"char": "悔", "zhuyin": "ㄏㄨㄟˇ", "radical": "心", "radStrokes": 4, "totalStrokes": 10, "tip": "事後追恨。", "words": ["後悔", "悔改", "懊悔"], "sentence": "我很「後＿」沒有早點說實話。"}, {"char": "啜", "zhuyin": "ㄔㄨㄛˋ", "radical": "口", "radStrokes": 3, "totalStrokes": 11, "tip": "低聲哭泣。", "words": ["啜泣"], "sentence": "她難過得低聲「＿泣」。"}, {"char": "泣", "zhuyin": "ㄑㄧˋ", "radical": "水", "radStrokes": 4, "totalStrokes": 8, "tip": "只掉眼淚而不出聲的哭，或指低聲的哭。", "words": ["悲泣", "哭泣", "泣不成聲"], "sentence": "聽到壞消息，他忍不住「悲＿」。"}, {"char": "吁", "zhuyin": "ㄒㄩ", "radical": "口", "radStrokes": 3, "totalStrokes": 6, "tip": "嘆息。", "words": ["長吁短嘆", "氣喘吁吁"], "sentence": "遇到困難，別只會「長＿短嘆」。"}, {"char": "撫", "zhuyin": "ㄈㄨˇ", "radical": "手", "radStrokes": 4, "totalStrokes": 15, "tip": "輕輕的摸。", "words": ["輕撫", "撫摸", "安撫"], "sentence": "媽媽「輕＿」我的頭，安慰我。"}, {"char": "酣", "zhuyin": "ㄏㄢ", "radical": "酉", "radStrokes": 7, "totalStrokes": 12, "tip": "暢飲，引申為暢快、盡興。", "words": ["酣暢", "酣睡"], "sentence": "運動完洗個澡，「＿睡」到天亮。"}]}};
+    const PALETTE = ['#fb7185','#f472b6','#fb923c','#facc15','#4ade80','#2dd4bf','#38bdf8','#818cf8','#a78bfa','#e879f9','#f43f5e','#f59e0b','#34d399','#22d3ee','#60a5fa','#c084fc','#f97316','#a3e635','#14b8a6'];
+    const TONES = ['', 'ˊ', 'ˇ', 'ˋ'];
+    const CONFUSE = [['ㄓ','ㄗ'],['ㄔ','ㄘ'],['ㄕ','ㄙ'],['ㄣ','ㄥ'],['ㄢ','ㄤ'],['ㄈ','ㄏ'],['ㄅ','ㄆ'],['ㄋ','ㄌ'],['ㄐ','ㄑ'],['ㄉ','ㄊ'],['ㄍ','ㄎ'],['ㄡ','ㄠ'],['ㄛ','ㄜ'],['ㄩ','ㄧ'],['ㄇ','ㄋ']];
+    function makeWrongZhuyin(z) {
+      const base = z.replace(/[ˊˇˋ˙]/g, '');
+      const tone = TONES.find(t => t && z.endsWith(t)) || '';
+      const out = [];
+      const add = s => { if (s !== z && !out.includes(s)) out.push(s); };
+      const swaps = [];
+      CONFUSE.forEach(([a, b]) => {
+        if (base.includes(a)) swaps.push(base.replace(a, b));
+        else if (base.includes(b)) swaps.push(base.replace(b, a));
+      });
+      if (swaps.length) add(swaps[Math.floor(Math.random() * swaps.length)] + tone);
+      const otherTones = TONES.filter(t => t !== tone).sort(() => Math.random() - 0.5);
+      otherTones.forEach(t => { if (out.length < 3) add(base + t); });
+      if (swaps.length > 1 && out.length < 3) add(swaps[0] + otherTones[0]);
+      return out.slice(0, 3);
+    }
+    let currentLesson = null;
+    let CHARACTERS = [];
+    let VOCAB_QUESTIONS = [];
+    function loadLesson(n) {
+      currentLesson = n;
+      const L = LESSONS[n];
+      CHARACTERS = L.chars.map((c, i) => ({ id: i + 1, ...c, wrongZhuyin: makeWrongZhuyin(c.zhuyin), color: PALETTE[i % PALETTE.length] }));
+      VOCAB_QUESTIONS = CHARACTERS.map(c => ({ prompt: c.sentence, answer: c.char, charId: c.id, hint: `${c.radical}部，共 ${c.totalStrokes} 畫` }));
+      const N = CHARACTERS.length;
+      const label = `第${['','一','二','三','四','五','六','七','八','九','十','十一','十二'][n]}課〈${L.title}〉`;
+      document.querySelectorAll('.n-chars').forEach(el => el.textContent = N);
+      document.querySelectorAll('.lesson-label').forEach(el => el.textContent = label);
+      document.title = `生字水族箱｜國語六上 ${label}`;
+    }
+
+
+    /* =========================================================================
+       二、Web Audio 經典瘋狂水族箱合成音效
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const beep = (freq, start, dur, wave = 'sine', vol = 0.12) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + start);
+          gain.gain.setValueAtTime(vol, now + start);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + start);
+          osc.stop(now + start + dur);
+        };
+
+        if (type === 'drop') {
+          beep(460, 0, 0.06, 'sine', 0.09);
+          beep(320, 0.04, 0.06, 'sine', 0.07);
+        } else if (type === 'eat') {
+          beep(520, 0, 0.05, 'triangle', 0.08);
+          beep(700, 0.04, 0.06, 'triangle', 0.08);
+        } else if (type === 'coin') {
+          beep(988, 0, 0.08, 'sine', 0.12);
+          beep(1319, 0.06, 0.14, 'sine', 0.12);
+        } else if (type === 'diamond') {
+          beep(1046, 0, 0.08, 'triangle', 0.13);
+          beep(1318, 0.06, 0.08, 'triangle', 0.13);
+          beep(1568, 0.12, 0.18, 'triangle', 0.14);
+        } else if (type === 'buy') {
+          beep(523, 0, 0.08, 'triangle', 0.12);
+          beep(659, 0.07, 0.08, 'triangle', 0.12);
+          beep(784, 0.14, 0.14, 'triangle', 0.13);
+        } else if (type === 'laser') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === 'superlaser') {
+          beep(220, 0, 0.25, 'sawtooth', 0.15);
+          beep(440, 0.04, 0.22, 'square', 0.12);
+          beep(880, 0.08, 0.28, 'triangle', 0.14);
+        } else if (type === 'alarm') {
+          beep(660, 0, 0.18, 'sawtooth', 0.11);
+          beep(440, 0.2, 0.18, 'sawtooth', 0.11);
+          beep(660, 0.4, 0.18, 'sawtooth', 0.11);
+        } else if (type === 'wrong') {
+          beep(220, 0, 0.15, 'sawtooth', 0.1);
+          beep(170, 0.12, 0.18, 'sawtooth', 0.1);
+        } else if (type === 'victory') {
+          [523, 659, 784, 1046].forEach((f, i) => beep(f, i * 0.11, 0.26, 'triangle', 0.15));
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (!soundEnabled) stopSpeaking();
+      if (soundEnabled) playSound('coin');
+    }
+
+    /* =========================================================================
+       二之二、語音朗讀引擎（Web Speech API，優先選用台灣繁體中文語音）
+       ========================================================================= */
+    let preferredVoice = null;
+
+    function loadSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+      preferredVoice =
+        voices.find(v => /zh[-_]?TW/i.test(v.lang)) ||
+        voices.find(v => /zh[-_]?HK/i.test(v.lang)) ||
+        voices.find(v => /^zh/i.test(v.lang)) ||
+        null;
+    }
+
+    if ('speechSynthesis' in window) {
+      loadSpeechVoices();
+      window.speechSynthesis.onvoiceschanged = loadSpeechVoices;
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function speakText(text, forceSpeak = false) {
+      if (!text || !('speechSynthesis' in window)) return;
+      if (!soundEnabled && !forceSpeak) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.85;
+        utter.pitch = 1.0;
+        if (!preferredVoice) loadSpeechVoices();
+        if (preferredVoice) utter.voice = preferredVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function buildCharReadingPhrase(item) {
+      let tone = '一聲';
+      let raw = item.zhuyin;
+      if (raw.includes('ˊ')) {
+        tone = '二聲';
+        raw = raw.replace(/ˊ/g, '');
+      } else if (raw.includes('ˇ')) {
+        tone = '三聲';
+        raw = raw.replace(/ˇ/g, '');
+      } else if (raw.includes('ˋ')) {
+        tone = '四聲';
+        raw = raw.replace(/ˋ/g, '');
+      } else if (raw.includes('˙')) {
+        tone = '輕聲';
+        raw = raw.replace(/˙/g, '');
+      }
+      // 將注音符號拆開朗讀（例如「ㄕㄢ」→「ㄕ，ㄢ」）
+      const spelled = raw.split('').join('，');
+      return `${item.char}，${spelled}，${item.char}，${tone}，${item.radical}部，${item.totalStrokes}畫`;
+    }
+
+    function strokeNumToChinese(num) {
+      const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      if (num <= 9) return digits[num];
+      if (num === 10) return '十';
+      if (num < 20) return '十' + digits[num - 10];
+      const tens = Math.floor(num / 10);
+      const ones = num % 10;
+      return digits[tens] + '十' + (ones > 0 ? digits[ones] : '');
+    }
+
+    function speakStrokeNumber(num) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(strokeNumToChinese(num));
+        utter.lang = 'zh-TW';
+        utter.rate = Math.min(1.25, Math.max(0.95, writeSpeed * 1.15));
+        utter.pitch = 1.0;
+        if (!preferredVoice) loadSpeechVoices();
+        if (preferredVoice) utter.voice = preferredVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function speakCharById(charId) {
+      const item = CHARACTERS.find(c => c.id === charId);
+      if (!item) return;
+      speakText(buildCharReadingPhrase(item), true);
+    }
+
+    function speakCurrentWriteChar() {
+      const item = CHARACTERS[writeIdx];
+      if (!item) return;
+      speakText(buildCharReadingPhrase(item), true);
+    }
+
+    function speakSupplyQuestion() {
+      if (!currentSupplyQ) return;
+      const cleanQ = currentSupplyQ.question.replace(/＿＿/g, '什麼');
+      speakText(cleanQ, true);
+    }
+
+    /* =========================================================================
+       三、遊戲核心狀態（純記憶體運行，穩定流暢）
+       ========================================================================= */
+    const state = {
+      money: 150,
+      foodLevel: 1,      // 1 ~ 3
+      foodCapLevel: 1,   // 1(3顆) -> 2(6顆) -> 3(10顆)
+      hasSnail: false,
+      laserLevel: 1,     // 1 ~ 3
+      eggPieces: 0,      // 0 ~ 3 (集滿 3 過關)
+      endlessMode: false,
+      paused: false,
+      aliensDefeated: 0,
+      nextAlienTimer: 36, // 秒
+      masteredIds: new Set(),
+
+      fishes: [],
+      foods: [],
+      coins: [],
+      bubbles: [],
+      particles: [],
+      floatTexts: [],
+      lasers: [],
+      snail: null,
+      alien: null,
+      alienQuestion: null
+    };
+
+    let canvas, ctx;
+    let tankW = 800, tankH = 500;
+    let lastFrameTime = 0;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showToast(emoji, text) {
+      const el = document.createElement('div');
+      el.className = 'toast-banner bg-slate-900/95 text-white border-2 border-amber-300 rounded-2xl px-5 py-2.5 font-black text-sm sm:text-base shadow-2xl flex items-center gap-2';
+      el.innerHTML = `<span class="text-xl">${emoji}</span><span>${text}</span>`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2900);
+    }
+
+    function showMsg(emoji, title, body) {
+      document.getElementById('msg-emoji').textContent = emoji;
+      document.getElementById('msg-title').textContent = title;
+      document.getElementById('msg-body').textContent = body;
+      document.getElementById('modal-msg').classList.remove('hidden');
+    }
+
+    function closeMsg() {
+      document.getElementById('modal-msg').classList.add('hidden');
+    }
+
+    function markMastered(charId) {
+      if (!state.masteredIds.has(charId)) {
+        state.masteredIds.add(charId);
+        updateHUD();
+      }
+    }
+
+    /* =========================================================================
+       四、實體建立函式 (生字魚 / 飼料 / 金幣 / 蝸牛 / 海怪)
+       ========================================================================= */
+    function pickNextCharForFish() {
+      const existingIds = new Set(state.fishes.map(f => f.charObj.id));
+      const unowned = CHARACTERS.filter(c => !existingIds.has(c.id));
+      if (unowned.length > 0) {
+        return unowned[Math.floor(Math.random() * unowned.length)];
+      }
+      return CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+    }
+
+    function spawnFish(x, y, forcedChar = null) {
+      const charObj = forcedChar || pickNextCharForFish();
+      markMastered(charObj.id);
+      const fish = {
+        id: Math.random().toString(36).slice(2),
+        charObj,
+        x: x ?? (80 + Math.random() * Math.max(100, tankW - 160)),
+        y: y ?? (80 + Math.random() * Math.max(100, tankH - 220)),
+        vx: (Math.random() < 0.5 ? -1 : 1) * (45 + Math.random() * 30),
+        vy: (Math.random() - 0.5) * 20,
+        facing: 1,
+        stage: 1,          // 1: 小魚, 2: 中魚, 3: 皇冠大魚
+        eatenCount: 0,
+        hunger: 100,       // 0 ~ 100
+        coinTimer: 6 + Math.random() * 4,
+        wanderTimer: 1 + Math.random() * 2,
+        wigglePhase: Math.random() * Math.PI * 2
+      };
+      fish.facing = fish.vx >= 0 ? 1 : -1;
+      state.fishes.push(fish);
+      spawnBurst(fish.x, fish.y, charObj.color, 10);
+      updateHUD();
+    }
+
+    function spawnFood(x, y, level = state.foodLevel, isGold = false) {
+      state.foods.push({
+        x: Math.max(20, Math.min(tankW - 20, x)),
+        y: Math.max(20, y),
+        vy: 52 + level * 8,
+        level: isGold ? 3 : level,
+        isGold
+      });
+    }
+
+    function spawnCoin(x, y, type = 'silver') {
+      // silver($15), gold($35), diamond($100), mega($150)
+      const cfg = {
+        silver:  { value: 15,  radius: 15, color: '#e2e8f0', rim: '#94a3b8', label: '$15' },
+        gold:    { value: 35,  radius: 17, color: '#fde047', rim: '#ca8a04', label: '$35' },
+        diamond: { value: 100, radius: 19, color: '#67e8f9', rim: '#0284c7', label: '💎' },
+        mega:    { value: 150, radius: 22, color: '#f0abfc', rim: '#a21caf', label: '💎' }
+      }[type];
+
+      state.coins.push({
+        x, y,
+        vy: 42,
+        type,
+        value: cfg.value,
+        radius: cfg.radius,
+        color: cfg.color,
+        rim: cfg.rim,
+        label: cfg.label,
+        restTimer: 7.5, // 沉底後停留秒數
+        spin: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnBurst(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 45 + Math.random() * 90;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+          size: 3 + Math.random() * 4,
+          color
+        });
+      }
+    }
+
+    function addFloatText(x, y, text, color = '#fde047') {
+      state.floatTexts.push({ x, y, text, color, life: 1.0, maxLife: 1.0 });
+    }
+
+    /* =========================================================================
+       五、商店購買與升級邏輯 (Insaniquarium 經典槽位)
+       ========================================================================= */
+    function getFoodMaxCap() {
+      return state.foodCapLevel === 1 ? 3 : (state.foodCapLevel === 2 ? 6 : 10);
+    }
+
+    function getEggCost() {
+      return state.eggPieces === 0 ? 300 : (state.eggPieces === 1 ? 500 : 800);
+    }
+
+    function buyFish() {
+      if (state.paused) return;
+      if (state.money < 50) return;
+      state.money -= 50;
+      playSound('buy');
+      spawnFish(tankW * 0.2 + Math.random() * tankW * 0.6, 55);
+      const newest = state.fishes[state.fishes.length - 1];
+      addFloatText(newest.x, newest.y, `新魚「${newest.charObj.char}」加入！`, '#38bdf8');
+      updateHUD();
+    }
+
+    function upgradeFood() {
+      if (state.paused || state.foodLevel >= 3) return;
+      const cost = state.foodLevel === 1 ? 120 : 220;
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.foodLevel++;
+      playSound('buy');
+      showToast('🍖', `飼料升級至 Lv.${state.foodLevel}！魚兒吃得更飽長更快！`);
+      updateHUD();
+    }
+
+    function upgradeFoodCap() {
+      if (state.paused || state.foodCapLevel >= 3) return;
+      const cost = state.foodCapLevel === 1 ? 140 : 240;
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.foodCapLevel++;
+      playSound('buy');
+      showToast('🫧', `同時投餵上限提升至 ${getFoodMaxCap()} 顆！`);
+      updateHUD();
+    }
+
+    function buySnail() {
+      if (state.paused || state.hasSnail) return;
+      if (state.money < 180) return;
+      state.money -= 180;
+      state.hasSnail = true;
+      state.snail = {
+        x: tankW * 0.5,
+        y: tankH - 30,
+        vx: 38,
+        facing: 1
+      };
+      playSound('buy');
+      showToast('🐌', '小蝸牛登場！牠會在缸底自動幫你撿起金幣與鑽石！');
+      updateHUD();
+    }
+
+    function upgradeLaser() {
+      if (state.paused || state.laserLevel >= 3) return;
+      const cost = state.laserLevel === 1 ? 200 : 320;
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.laserLevel++;
+      playSound('buy');
+      showToast('⚡', `防禦雷射升級至 Lv.${state.laserLevel}！打擊海怪威力大增！`);
+      updateHUD();
+    }
+
+    function buyEggPiece() {
+      if (state.paused || state.eggPieces >= 3) return;
+      const cost = getEggCost();
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.eggPieces++;
+      playSound('victory');
+      spawnBurst(tankW / 2, tankH / 2, '#fde047', 26);
+
+      if (state.eggPieces >= 3) {
+        state.paused = true;
+        document.getElementById('vic-mastered').textContent = `${state.masteredIds.size} / ${CHARACTERS.length}`;
+        document.getElementById('vic-aliens').textContent = `${state.aliensDefeated} 隻`;
+        document.getElementById('modal-victory').classList.remove('hidden');
+      } else {
+        showToast('🥚', `獲得珊瑚彩蛋碎片 (${state.eggPieces}/3)！離孵化神獸更近一步！`);
+      }
+      updateHUD();
+    }
+
+    function continueEndless() {
+      document.getElementById('modal-victory').classList.add('hidden');
+      state.endlessMode = true;
+      state.paused = false;
+      showToast('🌊', `進入無盡養魚模式！收集全部 ${CHARACTERS.length} 個生字魚吧！`);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-money').textContent = `$${state.money}`;
+      document.getElementById('hud-mastered').textContent = `${state.masteredIds.size} / ${CHARACTERS.length}`;
+      document.getElementById('hud-fish-count').textContent = state.fishes.length;
+
+      // 1. 買魚
+      document.getElementById('slot-fish').disabled = state.money < 50;
+
+      // 2. 飼料升級
+      const foodCost = state.foodLevel === 1 ? 120 : 220;
+      const foodIcons = ['🟢', '🍤', '🌟'];
+      document.getElementById('icon-food').textContent = foodIcons[state.foodLevel - 1];
+      document.getElementById('label-food').textContent = state.foodLevel >= 3 ? '飼料 MAX' : `飼料 Lv.${state.foodLevel}`;
+      document.getElementById('cost-food').textContent = state.foodLevel >= 3 ? '已滿級' : `$${foodCost}`;
+      document.getElementById('slot-food').disabled = state.foodLevel >= 3 || state.money < foodCost;
+
+      // 3. 投餵上限
+      const capCost = state.foodCapLevel === 1 ? 140 : 240;
+      document.getElementById('label-cap').textContent = `上限 ${getFoodMaxCap()}顆`;
+      document.getElementById('cost-cap').textContent = state.foodCapLevel >= 3 ? '已滿級' : `$${capCost}`;
+      document.getElementById('slot-cap').disabled = state.foodCapLevel >= 3 || state.money < capCost;
+
+      // 4. 蝸牛
+      document.getElementById('label-snail').textContent = state.hasSnail ? '蝸牛工作中' : '撿幣蝸牛';
+      document.getElementById('cost-snail').textContent = state.hasSnail ? '已擁有' : '$180';
+      document.getElementById('slot-snail').disabled = state.hasSnail || state.money < 180;
+
+      // 5. 雷射
+      const laserCost = state.laserLevel === 1 ? 200 : 320;
+      document.getElementById('label-laser').textContent = state.laserLevel >= 3 ? '雷射 MAX' : `雷射 Lv.${state.laserLevel}`;
+      document.getElementById('cost-laser').textContent = state.laserLevel >= 3 ? '已滿級' : `$${laserCost}`;
+      document.getElementById('slot-laser').disabled = state.laserLevel >= 3 || state.money < laserCost;
+
+      // 6. 彩蛋
+      const eggIcons = ['🥚', '🐣', '✨', '👑'];
+      document.getElementById('icon-egg').textContent = eggIcons[state.eggPieces];
+      document.getElementById('label-egg').textContent = state.eggPieces >= 3 ? '已孵化!' : `彩蛋 ${state.eggPieces}/3`;
+      document.getElementById('cost-egg').textContent = state.eggPieces >= 3 ? '完成' : `$${getEggCost()}`;
+      document.getElementById('slot-egg').disabled = state.eggPieces >= 3 || state.money < getEggCost();
+    }
+
+    /* =========================================================================
+       六、海怪入侵系統 (結合生字弱點超級雷射砲)
+       ========================================================================= */
+    function spawnAlien() {
+      playSound('alarm');
+      const maxHp = 100 + state.aliensDefeated * 35;
+      state.alien = {
+        x: Math.random() < 0.5 ? 70 : tankW - 70,
+        y: 90,
+        vx: 0,
+        vy: 0,
+        hp: maxHp,
+        maxHp,
+        radius: 44,
+        hitFlash: 0,
+        phase: 0
+      };
+
+      document.getElementById('tank-container').classList.add('alarm-border');
+      document.getElementById('alien-warning-banner').classList.remove('hidden');
+      loadAlienQuiz();
+      document.getElementById('alien-quiz-bar').classList.remove('hidden');
+    }
+
+    function loadAlienQuiz() {
+      const c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+      const distractors = shuffle(CHARACTERS.filter(x => x.id !== c.id)).slice(0, 3).map(x => x.char);
+      const options = shuffle([c.char, ...distractors]);
+
+      const useVocab = Math.random() < 0.5;
+      let prompt = '';
+      if (useVocab) {
+        const v = VOCAB_QUESTIONS.find(q => q.charId === c.id);
+        prompt = v ? v.prompt : `讀音「${c.zhuyin}」是哪一個生字？`;
+      } else {
+        prompt = `請找出讀音「${c.zhuyin}」（${c.radical}部）的生字發射超級雷射！`;
+      }
+
+      state.alienQuestion = { charObj: c, answer: c.char, prompt, options };
+      document.getElementById('alien-quiz-prompt').textContent = prompt;
+
+      const optWrap = document.getElementById('alien-quiz-options');
+      optWrap.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-press py-2.5 rounded-xl bg-gradient-to-b from-sky-100 to-sky-200 hover:from-amber-200 hover:to-amber-300 border-2 border-white text-slate-900 font-kai text-3xl sm:text-4xl font-bold shadow-md';
+        btn.textContent = opt;
+        btn.onclick = () => handleAlienQuizAnswer(opt);
+        optWrap.appendChild(btn);
+      });
+    }
+
+    function handleAlienQuizAnswer(selected) {
+      if (!state.alien || !state.alienQuestion) return;
+      if (selected === state.alienQuestion.answer) {
+        playSound('superlaser');
+        markMastered(state.alienQuestion.charObj.id);
+        const dmg = Math.ceil(state.alien.maxHp * 0.52);
+        // 從畫面底部中央射出巨型彩色雷射到海怪身上
+        state.lasers.push({ x1: tankW / 2, y1: tankH - 20, x2: state.alien.x, y2: state.alien.y, life: 0.35, super: true });
+        damageAlien(dmg, true);
+        if (state.alien) loadAlienQuiz();
+      } else {
+        playSound('wrong');
+        addFloatText(state.alien.x, state.alien.y - 40, '✖ 射偏了！再試一次', '#fda4af');
+      }
+    }
+
+    function damageAlien(amount, isSuper = false) {
+      if (!state.alien) return;
+      state.alien.hp -= amount;
+      state.alien.hitFlash = 0.22;
+      // 擊退海怪往上方退開
+      state.alien.y = Math.max(60, state.alien.y - (isSuper ? 55 : 22));
+      spawnBurst(state.alien.x, state.alien.y, isSuper ? '#fde047' : '#f43f5e', isSuper ? 18 : 8);
+      addFloatText(state.alien.x, state.alien.y - 30, isSuper ? `⚡ 暴擊 -${amount}!` : `-${amount}`, isSuper ? '#fde047' : '#fb7185');
+
+      if (state.alien.hp <= 0) {
+        // 擊敗海怪！爆出大鑽石
+        playSound('diamond');
+        spawnBurst(state.alien.x, state.alien.y, '#e879f9', 28);
+        spawnCoin(state.alien.x - 16, state.alien.y, 'mega');
+        spawnCoin(state.alien.x + 16, state.alien.y, 'gold');
+        state.aliensDefeated++;
+        state.alien = null;
+        state.alienQuestion = null;
+        state.nextAlienTimer = 42 + Math.random() * 12;
+
+        document.getElementById('tank-container').classList.remove('alarm-border');
+        document.getElementById('alien-warning-banner').classList.add('hidden');
+        document.getElementById('alien-quiz-bar').classList.add('hidden');
+        showToast('💥', '成功擊退汙染海怪！快撿起牠掉落的超大鑽石！');
+      }
+    }
+
+    /* =========================================================================
+       七、Canvas 點擊互動 (撿金幣 / 打海怪 / 投飼料)
+       ========================================================================= */
+    function handleTankPointerDown(e) {
+      if (state.paused) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // 1. 優先判定是否點擊到金幣或鑽石 (給寬鬆一點的點擊半徑，手機更好點)
+      for (let i = state.coins.length - 1; i >= 0; i--) {
+        const c = state.coins[i];
+        const dist = Math.hypot(x - c.x, y - c.y);
+        if (dist <= c.radius + 18) {
+          collectCoin(i);
+          return;
+        }
+      }
+
+      // 2. 若有海怪，判定是否點擊射擊海怪
+      if (state.alien) {
+        const dist = Math.hypot(x - state.alien.x, y - state.alien.y);
+        if (dist <= state.alien.radius + 26) {
+          playSound('laser');
+          const dmg = 14 + (state.laserLevel - 1) * 12;
+          state.lasers.push({ x1: x, y1: tankH, x2: state.alien.x, y2: state.alien.y, life: 0.16, super: false });
+          damageAlien(dmg, false);
+          return;
+        }
+      }
+
+      // 3. 點擊水面投餵飼料
+      if (state.foods.length >= getFoodMaxCap()) {
+        addFloatText(x, y, '飼料已達上限', '#cbd5e1');
+        return;
+      }
+
+      if (state.money >= 5) {
+        state.money -= 5;
+        playSound('drop');
+        spawnFood(x, y, state.foodLevel, false);
+        updateHUD();
+      } else if (state.foods.length === 0) {
+        // 沒錢時的救命免費飼料，防止卡關
+        playSound('drop');
+        spawnFood(x, y, 1, false);
+        addFloatText(x, y, '免費救命飼料', '#86efac');
+      } else {
+        addFloatText(x, y, '金幣不足！去答題賺錢', '#fca5a5');
+      }
+    }
+
+    function collectCoin(index) {
+      const c = state.coins[index];
+      state.money += c.value;
+      playSound(c.value >= 100 ? 'diamond' : 'coin');
+      spawnBurst(c.x, c.y, c.color, 10);
+      addFloatText(c.x, c.y - 10, `+$${c.value}`, c.value >= 100 ? '#67e8f9' : '#fde047');
+      state.coins.splice(index, 1);
+      updateHUD();
+    }
+
+    /* =========================================================================
+       八、60FPS 物理更新與繪製迴圈
+       ========================================================================= */
+    function updateSimulation(dt) {
+      if (state.paused) return;
+
+      // 背景裝飾氣泡
+      if (Math.random() < 0.06 && state.bubbles.length < 22) {
+        state.bubbles.push({
+          x: Math.random() * tankW,
+          y: tankH - 20,
+          r: 3 + Math.random() * 6,
+          vy: 26 + Math.random() * 34,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.y -= b.vy * dt;
+        b.x += Math.sin(b.y * 0.03 + b.phase) * 14 * dt;
+        if (b.y < -15) state.bubbles.splice(i, 1);
+      }
+
+      // 飼料下落
+      for (let i = state.foods.length - 1; i >= 0; i--) {
+        const f = state.foods[i];
+        f.y += f.vy * dt;
+        if (f.y > tankH - 28) state.foods.splice(i, 1);
+      }
+
+      // 金幣與鑽石下落
+      for (let i = state.coins.length - 1; i >= 0; i--) {
+        const c = state.coins[i];
+        c.spin += dt * 4.5;
+        if (c.y < tankH - 34) {
+          c.y += c.vy * dt;
+        } else {
+          c.restTimer -= dt;
+          if (c.restTimer <= 0) state.coins.splice(i, 1);
+        }
+      }
+
+      // 撿幣蝸牛 AI
+      if (state.snail) {
+        const s = state.snail;
+        s.y = tankH - 28;
+        // 尋找最接近底部的金幣
+        let targetCoin = null;
+        let bestDist = Infinity;
+        state.coins.forEach(c => {
+          if (c.y > tankH - 130) {
+            const d = Math.abs(c.x - s.x);
+            if (d < bestDist) {
+              bestDist = d;
+              targetCoin = c;
+            }
+          }
+        });
+        if (targetCoin) {
+          const dir = targetCoin.x > s.x ? 1 : -1;
+          s.facing = dir;
+          s.x += dir * 72 * dt;
+        } else {
+          s.x += s.vx * dt;
+          if (s.x < 35) { s.x = 35; s.vx = Math.abs(s.vx); }
+          if (s.x > tankW - 35) { s.x = tankW - 35; s.vx = -Math.abs(s.vx); }
+          s.facing = s.vx >= 0 ? 1 : -1;
+        }
+        // 蝸牛碰到金幣直接撿取
+        for (let i = state.coins.length - 1; i >= 0; i--) {
+          const c = state.coins[i];
+          if (Math.hypot(c.x - s.x, c.y - s.y) < 34) {
+            collectCoin(i);
+          }
+        }
+      }
+
+      // 生字魚群 AI
+      for (let i = state.fishes.length - 1; i >= 0; i--) {
+        const f = state.fishes[i];
+        f.wigglePhase += dt * (f.hunger < 45 ? 11 : 6.5);
+        f.hunger = Math.max(0, f.hunger - dt * 2.1); // 溫和飢餓速度
+
+        // 若餓過頭會生病消失 (但如果只剩最後 1 條魚則保底不會餓死，讓孩子不挫折)
+        if (f.hunger <= 0 && state.fishes.length > 1) {
+          addFloatText(f.x, f.y, `😢「${f.charObj.char}」餓昏游走了`, '#fca5a5');
+          state.fishes.splice(i, 1);
+          updateHUD();
+          continue;
+        }
+
+        // 產出金幣計時 (飽食且長到中魚以上才會產幣)
+        if (f.stage >= 2 && f.hunger > 25) {
+          f.coinTimer -= dt;
+          if (f.coinTimer <= 0) {
+            f.coinTimer = f.stage === 3 ? (6.5 + Math.random() * 2.5) : (7.5 + Math.random() * 3);
+            if (f.stage === 2) {
+              spawnCoin(f.x, f.y + 12, 'silver');
+            } else {
+              spawnCoin(f.x, f.y + 14, Math.random() < 0.25 ? 'diamond' : 'gold');
+            }
+          }
+        }
+
+        // 尋食 AI：如果有飼料且魚不是全飽，就游向最近的飼料
+        let targetFood = null;
+        if (state.foods.length > 0 && f.hunger < 92) {
+          let bestD = Infinity;
+          state.foods.forEach(fd => {
+            const d = Math.hypot(fd.x - f.x, fd.y - f.y);
+            if (d < bestD) { bestD = d; targetFood = fd; }
+          });
+        }
+
+        if (targetFood) {
+          const dx = targetFood.x - f.x;
+          const dy = targetFood.y - f.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const chaseSpeed = f.hunger < 45 ? 145 : 105;
+          f.vx = (dx / dist) * chaseSpeed;
+          f.vy = (dy / dist) * chaseSpeed;
+
+          // 吃到飼料！
+          if (dist < 24 + f.stage * 4) {
+            const idx = state.foods.indexOf(targetFood);
+            if (idx !== -1) state.foods.splice(idx, 1);
+            playSound('eat');
+            f.hunger = Math.min(100, f.hunger + 36 + targetFood.level * 14);
+            f.eatenCount += targetFood.level;
+            spawnBurst(f.x, f.y, '#fef08a', 6);
+
+            // 檢查成長進化
+            if (f.stage === 1 && f.eatenCount >= 2) {
+              f.stage = 2;
+              addFloatText(f.x, f.y - 20, `✨「${f.charObj.char}」長大了！`, '#4ade80');
+              spawnBurst(f.x, f.y, '#4ade80', 12);
+            } else if (f.stage === 2 && f.eatenCount >= 6) {
+              f.stage = 3;
+              addFloatText(f.x, f.y - 24, `👑「${f.charObj.char}」變身皇冠魚！`, '#fde047');
+              spawnBurst(f.x, f.y, '#fde047', 16);
+            }
+          }
+        } else {
+          // 自由悠游
+          f.wanderTimer -= dt;
+          if (f.wanderTimer <= 0) {
+            f.wanderTimer = 1.6 + Math.random() * 2.5;
+            f.vx = (Math.random() < 0.5 ? -1 : 1) * (36 + Math.random() * 44);
+            f.vy = (Math.random() - 0.5) * 34;
+          }
+        }
+
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        if (Math.abs(f.vx) > 4) f.facing = f.vx >= 0 ? 1 : -1;
+
+        // 邊界反彈
+        const padX = 36, topPad = 56, botPad = 68;
+        if (f.x < padX) { f.x = padX; f.vx = Math.abs(f.vx); }
+        if (f.x > tankW - padX) { f.x = tankW - padX; f.vx = -Math.abs(f.vx); }
+        if (f.y < topPad) { f.y = topPad; f.vy = Math.abs(f.vy); }
+        if (f.y > tankH - botPad) { f.y = tankH - botPad; f.vy = -Math.abs(f.vy); }
+      }
+
+      // 海怪倒數與 AI
+      if (!state.alien) {
+        if (state.fishes.length >= 2) {
+          state.nextAlienTimer -= dt;
+          if (state.nextAlienTimer <= 0) {
+            spawnAlien();
+          }
+        }
+      } else {
+        const a = state.alien;
+        a.phase += dt * 5;
+        if (a.hitFlash > 0) a.hitFlash -= dt;
+
+        // 追逐最近的魚
+        let targetFish = state.fishes[0];
+        let bestD = Infinity;
+        state.fishes.forEach(f => {
+          const d = Math.hypot(f.x - a.x, f.y - a.y);
+          if (d < bestD) { bestD = d; targetFish = f; }
+        });
+
+        if (targetFish) {
+          const dx = targetFish.x - a.x;
+          const dy = targetFish.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const spd = 46; // 適中速度，讓玩家有時間射擊或答題
+          a.x += (dx / dist) * spd * dt;
+          a.y += (dy / dist) * spd * dt;
+
+          // 如果海怪真的咬到魚（且場上大於 1 條魚）
+          if (dist < a.radius + 14 && state.fishes.length > 1) {
+            const fIdx = state.fishes.indexOf(targetFish);
+            if (fIdx !== -1) {
+              playSound('wrong');
+              spawnBurst(targetFish.x, targetFish.y, '#ef4444', 12);
+              addFloatText(targetFish.x, targetFish.y, `😱「${targetFish.charObj.char}」被嚇跑了！`, '#f87171');
+              state.fishes.splice(fIdx, 1);
+              updateHUD();
+            }
+          }
+        }
+      }
+
+      // 粒子、飄字與雷射更新
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const t = state.floatTexts[i];
+        t.y -= 36 * dt;
+        t.life -= dt;
+        if (t.life <= 0) state.floatTexts.splice(i, 1);
+      }
+      for (let i = state.lasers.length - 1; i >= 0; i--) {
+        state.lasers[i].life -= dt;
+        if (state.lasers[i].life <= 0) state.lasers.splice(i, 1);
+      }
+    }
+
+    function drawAquarium() {
+      // 1. 海洋漸層背景 + 陽光光束
+      const grad = ctx.createLinearGradient(0, 0, 0, tankH);
+      grad.addColorStop(0, '#0ea5e9');
+      grad.addColorStop(0.45, '#0369a1');
+      grad.addColorStop(0.88, '#1e3a8a');
+      grad.addColorStop(1, '#172554');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, tankW, tankH);
+
+      // 水面透光斜束
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      for (let i = 0; i < 4; i++) {
+        const bx = tankW * (0.12 + i * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 70, 0);
+        ctx.lineTo(bx - 30, tankH * 0.85);
+        ctx.lineTo(bx - 110, tankH * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2. 底部海沙與背景復育珊瑚礁
+      const sandGrad = ctx.createLinearGradient(0, tankH - 42, 0, tankH);
+      sandGrad.addColorStop(0, '#fcd34d');
+      sandGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = sandGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, tankH - 26);
+      ctx.quadraticCurveTo(tankW * 0.25, tankH - 42, tankW * 0.5, tankH - 28);
+      ctx.quadraticCurveTo(tankW * 0.75, tankH - 16, tankW, tankH - 32);
+      ctx.lineTo(tankW, tankH);
+      ctx.lineTo(0, tankH);
+      ctx.closePath();
+      ctx.fill();
+
+      // 繪製 15 株背景珊瑚（已復育的亮彩，未復育的白化半透明）
+      CHARACTERS.forEach((c, idx) => {
+        const cx = (tankW / (CHARACTERS.length + 1)) * (idx + 1);
+        const cy = tankH - 24;
+        const alive = state.masteredIds.has(c.id);
+        ctx.save();
+        ctx.strokeStyle = alive ? c.color : 'rgba(226, 232, 240, 0.35)';
+        ctx.lineWidth = alive ? 5 : 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy - 22);
+        ctx.moveTo(cx, cy - 10);
+        ctx.lineTo(cx - 10, cy - 20);
+        ctx.moveTo(cx, cy - 14);
+        ctx.lineTo(cx + 10, cy - 24);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 3. 背景上升氣泡
+      state.bubbles.forEach(b => {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 4. 飼料顆粒
+      state.foods.forEach(f => {
+        ctx.save();
+        ctx.fillStyle = f.isGold ? '#facc15' : (f.level === 1 ? '#86efac' : (f.level === 2 ? '#fb923c' : '#fde047'));
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 6 + f.level, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 5. 撿幣蝸牛
+      if (state.snail) {
+        const s = state.snail;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(s.facing, 1);
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🐌', 0, 0);
+        ctx.restore();
+      }
+
+      // 6. 生字魚群
+      state.fishes.forEach(f => drawFish(f));
+
+      // 7. 金幣與鑽石
+      state.coins.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        const scaleX = 0.65 + Math.abs(Math.cos(c.spin)) * 0.35;
+        ctx.scale(scaleX, 1);
+
+        if (c.type === 'diamond' || c.type === 'mega') {
+          // 鑽石菱形
+          ctx.fillStyle = c.color;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -c.radius);
+          ctx.lineTo(c.radius * 0.9, 0);
+          ctx.lineTo(0, c.radius);
+          ctx.lineTo(-c.radius * 0.9, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // 圓形銀幣/金幣
+          ctx.fillStyle = c.color;
+          ctx.strokeStyle = c.rim;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#78350f';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.label, 0, 1);
+        }
+        ctx.restore();
+      });
+
+      // 8. 汙染海怪 (Alien Boss)
+      if (state.alien) {
+        const a = state.alien;
+        ctx.save();
+        ctx.translate(a.x, a.y + Math.sin(a.phase) * 5);
+
+        // 紫色外星光暈
+        ctx.fillStyle = a.hitFlash > 0 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(147, 51, 234, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, a.radius + 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 怪獸本體
+        ctx.font = '66px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🐙', 0, 2);
+
+        // 血條
+        const barW = 78;
+        const hpRatio = Math.max(0, a.hp / a.maxHp);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(-barW / 2, -a.radius - 18, barW, 10);
+        ctx.fillStyle = hpRatio > 0.4 ? '#c084fc' : '#f43f5e';
+        ctx.fillRect(-barW / 2 + 1, -a.radius - 17, (barW - 2) * hpRatio, 8);
+        ctx.restore();
+      }
+
+      // 9. 雷射光束
+      state.lasers.forEach(l => {
+        ctx.save();
+        ctx.strokeStyle = l.super ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = l.super ? 12 : 4.5;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = l.super ? '#f59e0b' : '#0ea5e9';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 10. 爆破粒子
+      state.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 11. 飄浮加分與提示字
+      state.floatTexts.forEach(t => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+        ctx.font = '900 20px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.lineWidth = 4.5;
+        ctx.strokeText(t.text, t.x, t.y);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x, t.y);
+        ctx.restore();
+      });
+    }
+
+    function drawFish(f) {
+      const rx = f.stage === 1 ? 28 : (f.stage === 2 ? 36 : 46);
+      const ry = f.stage === 1 ? 19 : (f.stage === 2 ? 25 : 31);
+      const isHungry = f.hunger < 38;
+      const bodyColor = isHungry ? '#84cc16' : f.charObj.color;
+      const tailWag = Math.sin(f.wigglePhase) * 6;
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // 繪製魚身（依面向翻轉）
+      ctx.save();
+      ctx.scale(f.facing, 1);
+
+      // 尾巴
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.moveTo(-rx + 4, 0);
+      ctx.lineTo(-rx - 14, -ry * 0.7 + tailWag);
+      ctx.lineTo(-rx - 14, ry * 0.7 + tailWag);
+      ctx.closePath();
+      ctx.fill();
+
+      // 身體橢圓
+      ctx.fillStyle = bodyColor;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 魚眼睛
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(rx * 0.52, -ry * 0.25, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(rx * 0.58, -ry * 0.25, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // 皇冠大魚標記
+      if (f.stage === 3) {
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👑', 0, -ry - 7);
+      }
+
+      // 魚身中央清晰標示課本生字（不隨魚翻轉，永遠正向易讀！）
+      ctx.font = `bold ${f.stage === 1 ? 22 : (f.stage === 2 ? 28 : 34)}px "BiauKai", "DFKai-SB", "Noto Sans TC", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(f.charObj.char, -f.facing * 4, 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(f.charObj.char, -f.facing * 4, 1);
+
+      // 飢餓提醒小圖示
+      if (isHungry) {
+        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('餓了!', 0, -ry - (f.stage === 3 ? 26 : 10));
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      updateSimulation(dt);
+      drawAquarium();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function resizeAquarium() {
+      const container = document.getElementById('tank-container');
+      if (!canvas) canvas = document.getElementById('aquarium-canvas');
+      if (!canvas || !container) return;
+      if (!ctx) ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      tankW = container.clientWidth || 800;
+      tankH = container.clientHeight || 500;
+      canvas.width = Math.floor(tankW * dpr);
+      canvas.height = Math.floor(tankH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /* =========================================================================
+       九、生字補給站彈窗 (答題送 $60 + 免費黃金飼料雨)
+       ========================================================================= */
+    let currentSupplyQ = null;
+    let supplyAnswered = false;
+
+    function openSupplyQuiz() {
+      state.paused = true;
+      document.getElementById('modal-quiz').classList.remove('hidden');
+      loadSupplyQuestion();
+    }
+
+    function closeSupplyQuiz() {
+      stopSpeaking();
+      document.getElementById('modal-quiz').classList.add('hidden');
+      if (document.getElementById('pause-overlay').classList.contains('hidden')) {
+        state.paused = false;
+      }
+    }
+
+    function loadSupplyQuestion() {
+      supplyAnswered = false;
+      const mode = Math.floor(Math.random() * 3); // 0: 注音, 1: 部首/筆畫, 2: 語詞填空
+      const c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+
+      let tag = '';
+      let bigChar = '';
+      let question = '';
+      let hint = '';
+      let answer = '';
+      let options = [];
+
+      if (mode === 0) {
+        tag = '🫧 注音大挑戰';
+        bigChar = c.char;
+        question = `請問「${c.char}」的正確注音是哪一個？`;
+        hint = `提示：常見語詞「${c.words[0]}」`;
+        answer = c.zhuyin;
+        options = shuffle([c.zhuyin, ...c.wrongZhuyin]);
+      } else if (mode === 1) {
+        const askRadical = Math.random() < 0.5;
+        tag = '🔍 部首筆畫偵探';
+        bigChar = c.char;
+        if (askRadical) {
+          question = `請問「${c.char}」的部首是什麼部？`;
+          hint = `提示：總筆畫共 ${c.totalStrokes} 畫`;
+          answer = `${c.radical}部`;
+          const allRads = [...new Set(CHARACTERS.map(x => `${x.radical}部`))].filter(r => r !== answer);
+          options = shuffle([answer, ...shuffle(allRads).slice(0, 3)]);
+        } else {
+          question = `請問「${c.char}」的總筆畫數是幾畫？`;
+          hint = `提示：部首是「${c.radical}」部`;
+          answer = `${c.totalStrokes} 畫`;
+          const distractors = new Set();
+          [-2, -1, 1, 2, 3].forEach(d => {
+            if (c.totalStrokes + d > 3) distractors.add(`${c.totalStrokes + d} 畫`);
+          });
+          options = shuffle([answer, ...shuffle([...distractors]).slice(0, 3)]);
+        }
+      } else {
+        const vq = VOCAB_QUESTIONS[Math.floor(Math.random() * VOCAB_QUESTIONS.length)];
+        const vc = CHARACTERS.find(x => x.id === vq.charId) || c;
+        tag = '🪸 海底語詞填空';
+        bigChar = '';
+        question = vq.prompt;
+        hint = `提示：${vq.hint}`;
+        answer = vq.answer;
+        const distractors = shuffle(CHARACTERS.filter(x => x.char !== answer)).slice(0, 3).map(x => x.char);
+        options = shuffle([answer, ...distractors]);
+        currentSupplyQ = { charObj: vc, question, answer, options };
+      }
+
+      if (mode !== 2) {
+        currentSupplyQ = { charObj: c, question, answer, options };
+      }
+
+      document.getElementById('sq-tag').textContent = tag;
+      const bigCharEl = document.getElementById('sq-bigchar');
+      if (bigChar) {
+        bigCharEl.textContent = bigChar;
+        bigCharEl.classList.remove('hidden');
+      } else {
+        bigCharEl.classList.add('hidden');
+      }
+      document.getElementById('sq-question').textContent = question;
+      document.getElementById('sq-hint').textContent = hint;
+      document.getElementById('sq-feedback').classList.add('hidden');
+
+      const optWrap = document.getElementById('sq-options');
+      optWrap.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-press py-3.5 px-3 rounded-2xl bg-sky-50 hover:bg-amber-100 border-2 border-sky-200 font-black text-xl sm:text-2xl text-slate-800 shadow-sm';
+        if (mode === 2) btn.classList.add('font-kai', 'text-4xl');
+        btn.textContent = opt;
+        btn.onclick = () => handleSupplyAnswer(opt, btn);
+        optWrap.appendChild(btn);
+      });
+    }
+
+    function handleSupplyAnswer(selected, btnEl) {
+      if (supplyAnswered || !currentSupplyQ) return;
+      supplyAnswered = true;
+
+      const isCorrect = selected === currentSupplyQ.answer;
+      const fb = document.getElementById('sq-feedback');
+      const fbTitle = document.getElementById('sq-fb-title');
+      const fbTip = document.getElementById('sq-fb-tip');
+      const c = currentSupplyQ.charObj;
+
+      // 標示對錯按鈕樣式
+      document.querySelectorAll('#sq-options button').forEach(b => {
+        b.disabled = true;
+        if (b.textContent === currentSupplyQ.answer) {
+          b.className = 'py-3.5 px-3 rounded-2xl bg-emerald-100 border-2 border-emerald-500 font-black text-xl sm:text-2xl text-emerald-900';
+        }
+      });
+
+      if (isCorrect) {
+        playSound('diamond');
+        markMastered(c.id);
+        state.money += 60;
+        // 灑下 6 顆免費黃金飼料雨
+        for (let i = 0; i < 6; i++) {
+          spawnFood(60 + Math.random() * Math.max(100, tankW - 120), 20 + Math.random() * 60, 3, true);
+        }
+        updateHUD();
+        fb.className = 'rounded-2xl p-4 border-2 mt-4 bg-emerald-50 border-emerald-300';
+        fbTitle.className = 'font-black text-base sm:text-lg mb-1.5 text-emerald-800';
+        fbTitle.textContent = '🎉 答對了！獲得 $60 貝殼幣 ＋ 黃金飼料雨！';
+      } else {
+        playSound('wrong');
+        btnEl.className = 'py-3.5 px-3 rounded-2xl bg-rose-100 border-2 border-rose-500 font-black text-xl sm:text-2xl text-rose-900';
+        fb.className = 'rounded-2xl p-4 border-2 mt-4 bg-rose-50 border-rose-300';
+        fbTitle.className = 'font-black text-base sm:text-lg mb-1.5 text-rose-800';
+        fbTitle.textContent = `💡 再接再厲！正確答案是「${currentSupplyQ.answer}」`;
+      }
+
+      fbTip.textContent = `【${c.char}（${c.zhuyin}）】${c.radical}部・共 ${c.totalStrokes} 畫。小叮嚀：${c.tip}`;
+      fb.classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       十、生字筆順動畫示範室 (HanziWriter 自動一筆一畫，投影友善)
+       ========================================================================= */
+    let writeIdx = 0;
+    let hanziWriterInstance = null;
+    let writeShowGuide = true;
+    let writeLooping = false;
+    let writeSpeed = 0.55;
+    let writeStrokeIdx = 0;
+    let writeTotalStrokes = 0;
+    let writeAnimToken = 0;
+
+    function openWriteModal(forcedIdx = null) {
+      state.paused = true;
+      if (forcedIdx !== null && forcedIdx >= 0 && forcedIdx < CHARACTERS.length) {
+        writeIdx = forcedIdx;
+      }
+      document.getElementById('modal-write').classList.remove('hidden');
+      renderWriteStrip();
+      selectWriteChar(writeIdx);
+    }
+
+    function closeWriteModal() {
+      writeAnimToken++;
+      stopSpeaking();
+      document.getElementById('modal-write').classList.add('hidden');
+      if (document.getElementById('pause-overlay').classList.contains('hidden')) {
+        state.paused = false;
+      }
+    }
+
+    function renderWriteStrip() {
+      const strip = document.getElementById('write-strip');
+      strip.innerHTML = '';
+      CHARACTERS.forEach((c, idx) => {
+        const mastered = state.masteredIds.has(c.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-press shrink-0 w-12 h-12 rounded-xl font-kai text-2xl font-bold border-2 flex items-center justify-center ${
+          idx === writeIdx
+            ? 'bg-rose-500 text-white border-rose-700 shadow-md scale-105'
+            : mastered
+              ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              : 'bg-slate-100 text-slate-700 border-slate-200'
+        }`;
+        btn.textContent = c.char;
+        btn.onclick = () => selectWriteChar(idx);
+        strip.appendChild(btn);
+      });
+    }
+
+    function selectWriteChar(idx) {
+      writeAnimToken++;
+      writeIdx = idx;
+      writeStrokeIdx = 0;
+      const item = CHARACTERS[writeIdx];
+      renderWriteStrip();
+
+      // 更新右側生字資訊
+      document.getElementById('wi-char').textContent = item.char;
+      document.getElementById('wi-zhuyin').textContent = item.zhuyin;
+      document.getElementById('wi-meta').textContent = `${item.radical}部（${item.radStrokes}畫）・共 ${item.totalStrokes} 畫`;
+      document.getElementById('wi-tip').textContent = item.tip;
+
+      const wordsWrap = document.getElementById('wi-words');
+      wordsWrap.innerHTML = '';
+      item.words.forEach(w => {
+        const wb = document.createElement('button');
+        wb.type = 'button';
+        wb.className = 'btn-press px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-amber-200 text-sky-900 font-black text-sm sm:text-base flex items-center gap-1';
+        wb.innerHTML = `<span>🔊</span><span>${w}</span>`;
+        wb.onclick = () => speakText(w, true);
+        wordsWrap.appendChild(wb);
+      });
+
+      // 自動朗讀單一生字讀音
+      speakText(item.char, false);
+
+      // 建立 HanziWriter 筆順動畫
+      const targetEl = document.getElementById('hanzi-writer-target');
+      const fallbackEl = document.getElementById('write-fallback');
+      targetEl.innerHTML = '';
+      fallbackEl.classList.add('hidden');
+      hanziWriterInstance = null;
+      writeTotalStrokes = item.totalStrokes;
+
+      const badge = document.getElementById('stroke-progress-badge');
+      badge.textContent = `載入筆順中...`;
+
+      if (typeof HanziWriter !== 'undefined') {
+        try {
+          const size = Math.min(264, targetEl.clientWidth || 256);
+          hanziWriterInstance = HanziWriter.create(targetEl, item.char, {
+            width: size,
+            height: size,
+            padding: 12,
+            showOutline: writeShowGuide,
+            showCharacter: false,
+            strokeAnimationSpeed: writeSpeed,
+            delayBetweenStrokes: Math.max(180, Math.round(420 / writeSpeed)),
+            strokeColor: '#0f172a',
+            radicalColor: '#e11d48',
+            outlineColor: '#cbd5e1',
+            onLoadCharDataSuccess: (charData) => {
+              writeTotalStrokes = charData.strokes.length;
+              badge.textContent = `準備就緒（共 ${writeTotalStrokes} 畫）請按「播放」`;
+            },
+            onLoadCharDataError: () => {
+              showWriteFallback(item.char);
+            }
+          });
+        } catch (e) {
+          showWriteFallback(item.char);
+        }
+      } else {
+        showWriteFallback(item.char);
+      }
+    }
+
+    function showWriteFallback(ch) {
+      hanziWriterInstance = null;
+      document.getElementById('hanzi-writer-target').innerHTML = '';
+      document.getElementById('write-fallback-char').textContent = ch;
+      document.getElementById('write-fallback').classList.remove('hidden');
+      document.getElementById('stroke-progress-badge').textContent = `楷體示範（共 ${CHARACTERS[writeIdx].totalStrokes} 畫）`;
+    }
+
+    async function playAutoStrokes() {
+      if (!hanziWriterInstance) return;
+      const myToken = ++writeAnimToken;
+      const badge = document.getElementById('stroke-progress-badge');
+      hanziWriterInstance.hideCharacter();
+      writeStrokeIdx = 0;
+
+      const delayMs = Math.max(220, Math.round(420 / writeSpeed));
+      for (let i = 0; i < writeTotalStrokes; i++) {
+        if (myToken !== writeAnimToken) return;
+        badge.textContent = `正在書寫：第 ${i + 1} / ${writeTotalStrokes} 畫`;
+        speakStrokeNumber(i + 1);
+        await new Promise(resolve => {
+          hanziWriterInstance.animateStroke(i, { onComplete: resolve });
+        });
+        writeStrokeIdx = i + 1;
+        if (myToken !== writeAnimToken) return;
+        await new Promise(r => setTimeout(r, delayMs));
+      }
+
+      if (myToken !== writeAnimToken) return;
+      badge.textContent = `✅ 書寫完成（共 ${writeTotalStrokes} 畫）`;
+
+      if (writeLooping) {
+        await new Promise(r => setTimeout(r, 950));
+        if (myToken === writeAnimToken && writeLooping) {
+          playAutoStrokes();
+        }
+      }
+    }
+
+    function playNextStroke() {
+      if (!hanziWriterInstance) return;
+      writeAnimToken++; // 中斷自動播放改為手動單筆
+      if (writeStrokeIdx >= writeTotalStrokes) {
+        hanziWriterInstance.hideCharacter();
+        writeStrokeIdx = 0;
+      }
+      const step = writeStrokeIdx;
+      writeStrokeIdx++;
+      document.getElementById('stroke-progress-badge').textContent = `單筆示範：第 ${step + 1} / ${writeTotalStrokes} 畫`;
+      speakStrokeNumber(step + 1);
+      hanziWriterInstance.animateStroke(step);
+    }
+
+    function setStrokeSpeed(spd) {
+      writeSpeed = spd;
+      const map = { '0.55': 'spd-slow', '1': 'spd-normal', '1.8': 'spd-fast' };
+      ['spd-slow', 'spd-normal', 'spd-fast'].forEach(id => {
+        const el = document.getElementById(id);
+        el.className = 'btn-press px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-slate-200 text-slate-700';
+      });
+      const activeId = map[String(spd)];
+      if (activeId) {
+        document.getElementById(activeId).className = 'btn-press px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-sky-600 text-white';
+      }
+      if (hanziWriterInstance) {
+        hanziWriterInstance._options.strokeAnimationSpeed = writeSpeed;
+      }
+    }
+
+    function toggleLoopStrokes() {
+      writeLooping = !writeLooping;
+      const btn = document.getElementById('btn-toggle-loop');
+      btn.textContent = writeLooping ? '🔁 循環：開' : '🔁 循環：關';
+      btn.className = writeLooping
+        ? 'btn-press py-2.5 px-2 rounded-xl bg-amber-400 text-amber-950 font-black text-sm sm:text-base shadow-sm'
+        : 'btn-press py-2.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-sm sm:text-base';
+      if (writeLooping) playAutoStrokes();
+    }
+
+    function toggleWriteGuide() {
+      writeShowGuide = !writeShowGuide;
+      document.getElementById('btn-toggle-guide').textContent = writeShowGuide ? '👁️ 隱藏底字' : '👁️ 顯示底字';
+      if (hanziWriterInstance) {
+        if (writeShowGuide) hanziWriterInstance.showOutline();
+        else hanziWriterInstance.hideOutline();
+      }
+    }
+
+    function submitWriting() {
+      const item = CHARACTERS[writeIdx];
+      markMastered(item.id);
+      state.money += 100;
+      playSound('diamond');
+      updateHUD();
+      showToast('✨', `完成「${item.char}」書空練習！獲得 $100 獎金！`);
+      selectWriteChar((writeIdx + 1) % CHARACTERS.length);
+    }
+
+    /* =========================================================================
+       十之二、15 個生字圖鑑彈窗
+       ========================================================================= */
+    function openGalleryModal() {
+      state.paused = true;
+      const grid = document.getElementById('gallery-grid');
+      grid.innerHTML = '';
+
+      CHARACTERS.forEach((c, idx) => {
+        const mastered = state.masteredIds.has(c.id);
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3.5 border-2 transition ${
+          mastered ? 'bg-emerald-50/90 border-emerald-300' : 'bg-slate-50 border-slate-200'
+        }`;
+
+        const wordsHtml = c.words.map(w =>
+          `<button type="button" onclick="speakText('${w}', true)" class="btn-press px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-sky-200 text-sky-900 font-bold text-sm">🔊 ${w}</button>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-3">
+              <div class="font-kai text-5xl font-bold w-14 h-14 rounded-xl flex items-center justify-center border-2" style="background:${mastered ? c.color + '25' : '#fff'}; border-color:${mastered ? c.color : '#cbd5e1'}; color:#0f172a;">
+                ${c.char}
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xl font-black text-rose-600">${c.zhuyin}</span>
+                  <span class="text-xs font-black px-2 py-0.5 rounded-full ${mastered ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}">${mastered ? '已復育' : '未點亮'}</span>
+                </div>
+                <div class="text-sm font-bold text-slate-600 mt-0.5">${c.radical}部・共 ${c.totalStrokes} 畫</div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <button type="button" onclick="speakCharById(${c.id})" class="btn-press px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs sm:text-sm">🔊 朗讀</button>
+              <button type="button" onclick="closeGalleryModal(); openWriteModal(${idx});" class="btn-press px-2.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-black text-xs sm:text-sm">🖌️ 筆順</button>
+            </div>
+          </div>
+          <p class="text-sm font-bold text-slate-700 bg-white/85 rounded-lg p-2 mb-2.5 border border-slate-200/70">📌 ${c.tip}</p>
+          <div class="flex flex-wrap gap-1.5">${wordsHtml}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('modal-gallery').classList.remove('hidden');
+    }
+
+    function closeGalleryModal() {
+      stopSpeaking();
+      document.getElementById('modal-gallery').classList.add('hidden');
+      if (document.getElementById('pause-overlay').classList.contains('hidden')) {
+        state.paused = false;
+      }
+    }
+
+    /* =========================================================================
+       十之三、暫停與重新開始遊戲
+       ========================================================================= */
+    function togglePause() {
+      state.paused = !state.paused;
+      const overlay = document.getElementById('pause-overlay');
+      const btn = document.getElementById('btn-pause');
+      if (state.paused) {
+        overlay.classList.remove('hidden');
+        btn.textContent = '▶️';
+      } else {
+        overlay.classList.add('hidden');
+        btn.textContent = '⏸️';
+      }
+    }
+
+    function resetGame() {
+      stopSpeaking();
+      state.money = 150;
+      state.foodLevel = 1;
+      state.foodCapLevel = 1;
+      state.hasSnail = false;
+      state.laserLevel = 1;
+      state.eggPieces = 0;
+      state.endlessMode = false;
+      state.paused = false;
+      state.aliensDefeated = 0;
+      state.nextAlienTimer = 36;
+      state.masteredIds = new Set();
+
+      state.fishes = [];
+      state.foods = [];
+      state.coins = [];
+      state.bubbles = [];
+      state.particles = [];
+      state.floatTexts = [];
+      state.lasers = [];
+      state.snail = null;
+      state.alien = null;
+      state.alienQuestion = null;
+
+      // 關閉所有覆蓋層與警報狀態
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('modal-victory').classList.add('hidden');
+      document.getElementById('tank-container').classList.remove('alarm-border');
+      document.getElementById('alien-warning-banner').classList.add('hidden');
+      document.getElementById('alien-quiz-bar').classList.add('hidden');
+      document.getElementById('btn-pause').textContent = '⏸️';
+
+      writeIdx = 0;
+      // 開局贈送兩條本課生字魚
+      spawnFish(tankW * 0.35, tankH * 0.45, CHARACTERS[0]);
+      spawnFish(tankW * 0.65, tankH * 0.52, CHARACTERS[1]);
+      updateHUD();
+      showToast('🐠', `${document.querySelector('.lesson-label').textContent}生字水族箱開張！點擊水面投餵飼料吧！`);
+    }
+
+    function openLessonPicker() {
+      stopSpeaking();
+      state.paused = true;
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('modal-lesson').classList.remove('hidden');
+    }
+
+    function chooseLesson(n) {
+      loadLesson(n);
+      document.getElementById('modal-lesson').classList.add('hidden');
+      resetGame();
+    }
+
+    /* =========================================================================
+       十一、初始化啟動
+       ========================================================================= */
+    window.onload = function () {
+      canvas = document.getElementById('aquarium-canvas');
+      if (!canvas) return;
+      ctx = canvas.getContext('2d');
+      resizeAquarium();
+
+      window.addEventListener('resize', resizeAquarium);
+      canvas.addEventListener('pointerdown', handleTankPointerDown);
+
+      state.paused = true;
+      lastFrameTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
