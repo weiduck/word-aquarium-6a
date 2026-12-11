@@ -31,6 +31,6 @@
 
 - 注音、部首、筆畫、解釋：南一國語六上教師手冊各課「識字教學」頁；字序對過南一六上生字表。
 - 每個字的第一個詞例照手冊，其餘詞例和填空句是自編的。
-- 筆順動畫：Hanzi Writer（hanzi-writer-data）。
+- 筆順動畫：Hanzi Writer 播放器，字形和筆順用教育部標準字體（g0v/zh-stroke-data，CC BY-SA 3.0 TW），跟課本一致。咂、醅、勺、鉅、擤、据沒有標準字體資料，瞞的資料筆畫數跟課本不同，這 7 字沿用 hanzi-writer-data。
 
 姊妹版：[國語一上（南一）](https://weiduck.github.io/word-aquarium-1a/)｜[國語四上（翰林）](https://weiduck.github.io/word-aquarium-4a/)
