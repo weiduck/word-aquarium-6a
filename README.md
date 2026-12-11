@@ -33,4 +33,4 @@
 - 每個字的第一個詞例照手冊，其餘詞例和填空句是自編的。
 - 筆順動畫：Hanzi Writer（hanzi-writer-data）。
 
-姊妹版：[國語四上（翰林）](https://weiduck.github.io/word-aquarium-4a/)
+姊妹版：[國語一上（南一）](https://weiduck.github.io/word-aquarium-1a/)｜[國語四上（翰林）](https://weiduck.github.io/word-aquarium-4a/)
