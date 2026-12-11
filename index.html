@@ -788,6 +788,10 @@
        四、實體建立函式 (生字魚 / 飼料 / 金幣 / 蝸牛 / 海怪)
        ========================================================================= */
     function pickNextCharForFish() {
+      // 第一輪：照課本順序，出還沒養過的第一個字
+      const firstRound = CHARACTERS.find(c => !state.masteredIds.has(c.id));
+      if (firstRound) return firstRound;
+      // 第二輪起：優先抽水族箱裡沒有的字，都有了才完全隨機
       const existingIds = new Set(state.fishes.map(f => f.charObj.id));
       const unowned = CHARACTERS.filter(c => !existingIds.has(c.id));
       if (unowned.length > 0) {
@@ -891,7 +895,7 @@
       playSound('buy');
       hideFishHint();
       updateHUD();
-      const charObj = state.fishes.length === 0 && state.masteredIds.size === 0 ? CHARACTERS[0] : pickNextCharForFish();
+      const charObj = pickNextCharForFish();
       openWriteModal(CHARACTERS.indexOf(charObj), true);
     }
 
