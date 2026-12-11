@@ -259,11 +259,6 @@
           <span>答生字賺金幣 & 飼料雨</span>
         </button>
 
-        <button onclick="openWriteModal()" class="btn-press px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-sm sm:text-base shadow-md flex items-center gap-2">
-          <span class="text-lg">🖌️</span>
-          <span>筆順示範領 $100</span>
-        </button>
-
         <button onclick="openGalleryModal()" class="btn-press px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-sm sm:text-base shadow-md flex items-center gap-2">
           <span class="text-lg">📖</span>
           <span><span class="n-chars">0</span>字圖鑑</span>
@@ -320,18 +315,18 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2：生字筆順動畫示範室 (自動一筆一畫，完成送 $100) ==================== -->
+  <!-- ==================== 彈窗 2：生字筆順動畫示範室（養新魚時先看完示範才放魚） ==================== -->
   <div id="modal-write" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="glass-modal w-full max-w-3xl max-h-[94vh] rounded-3xl border-2 border-rose-300 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="text-3xl">🖌️</span>
           <div>
-            <h3 class="font-black text-lg sm:text-xl leading-tight">生字筆順動畫示範室（觀看示範即領 $100）</h3>
-            <p class="text-sm font-bold text-rose-100">專為投影與課堂書空設計：按下播放一筆一畫唸出筆順</p>
+            <h3 id="write-title" class="font-black text-lg sm:text-xl leading-tight">生字筆順動畫示範室</h3>
+            <p id="write-subtitle" class="text-sm font-bold text-rose-100">專為投影與課堂書空設計：按下播放一筆一畫唸出筆順</p>
           </div>
         </div>
-        <button onclick="closeWriteModal()" class="btn-press w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 font-black text-lg">✕</button>
+        <button id="btn-write-close" onclick="closeWriteModal()" class="btn-press w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 font-black text-lg">✕</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1">
@@ -368,8 +363,8 @@
               <button id="btn-toggle-guide" onclick="toggleWriteGuide()" class="btn-press py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm sm:text-base">👁️ 隱藏底字</button>
             </div>
 
-            <button onclick="submitWriting()" class="btn-press w-64 sm:w-72 mt-2.5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow-md">
-              ✨ 書空完成！領 $100 換下一字
+            <button id="btn-write-done" onclick="submitWriting()" class="btn-press w-64 sm:w-72 mt-2.5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow-md disabled:opacity-40 disabled:cursor-not-allowed">
+              ✨ 書空完成！換下一字
             </button>
           </div>
 
@@ -415,7 +410,7 @@
           <span class="text-3xl">📖</span>
           <div>
             <h3 class="font-black text-lg sm:text-xl leading-tight"><span class="lesson-label"></span> <span class="n-chars">0</span> 個生字圖鑑</h3>
-            <p class="text-sm font-bold text-emerald-100">養出對應生字魚、答題或觀看筆順即可點亮復育！</p>
+            <p class="text-sm font-bold text-emerald-100">養出對應生字魚、答題或看完新魚筆順即可點亮復育！</p>
           </div>
         </div>
         <button onclick="closeGalleryModal()" class="btn-press w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 font-black text-lg">✕</button>
@@ -894,9 +889,20 @@
       if (state.money < 50) return;
       state.money -= 50;
       playSound('buy');
-      spawnFish(tankW * 0.2 + Math.random() * tankW * 0.6, 55);
+      updateHUD();
+      const charObj = pickNextCharForFish();
+      openWriteModal(CHARACTERS.indexOf(charObj), true);
+    }
+
+    // 看完新魚的筆順示範後，才把魚放回水族箱
+    function releaseAdoptedFish() {
+      const charObj = CHARACTERS[writeIdx];
+      adoptMode = false;
+      closeWriteModal();
+      spawnFish(tankW * 0.2 + Math.random() * tankW * 0.6, 55, charObj);
       const newest = state.fishes[state.fishes.length - 1];
-      addFloatText(newest.x, newest.y, `新魚「${newest.charObj.char}」加入！`, '#38bdf8');
+      addFloatText(newest.x, newest.y, `新魚「${charObj.char}」加入！`, '#38bdf8');
+      showToast('🐠', `看完「${charObj.char}」的筆順，新魚游進水族箱了！`);
       updateHUD();
     }
 
@@ -1860,9 +1866,39 @@
     let writeStrokeIdx = 0;
     let writeTotalStrokes = 0;
     let writeAnimToken = 0;
+    let adoptMode = false;      // true：正在養新魚，看完示範才能回水族箱
+    let adoptWatched = false;
 
-    function openWriteModal(forcedIdx = null) {
+    function setAdoptUI() {
+      const ch = CHARACTERS[writeIdx].char;
+      document.getElementById('btn-write-close').classList.toggle('hidden', adoptMode);
+      document.getElementById('write-strip').classList.toggle('hidden', adoptMode);
+      document.getElementById('write-title').textContent = adoptMode ? `🐠 新的生字魚「${ch}」要來了！` : '生字筆順動畫示範室';
+      document.getElementById('write-subtitle').textContent = adoptMode
+        ? '先看完這個字的筆順示範（跟著書空），新魚才會游進水族箱'
+        : '專為投影與課堂書空設計：按下播放一筆一畫唸出筆順';
+      const btn = document.getElementById('btn-write-done');
+      if (adoptMode) {
+        btn.disabled = !adoptWatched;
+        btn.textContent = adoptWatched ? `🐠 看完了！把「${ch}」放回水族箱` : '⏳ 看完筆順示範才能放魚';
+      } else {
+        btn.disabled = false;
+        btn.textContent = '✨ 書空完成！換下一字';
+      }
+    }
+
+    function markWriteWatched() {
+      if (adoptMode && !adoptWatched) {
+        adoptWatched = true;
+        playSound('diamond');
+        setAdoptUI();
+      }
+    }
+
+    function openWriteModal(forcedIdx = null, adopt = false) {
       state.paused = true;
+      adoptMode = adopt;
+      adoptWatched = false;
       if (forcedIdx !== null && forcedIdx >= 0 && forcedIdx < CHARACTERS.length) {
         writeIdx = forcedIdx;
       }
@@ -1872,6 +1908,7 @@
     }
 
     function closeWriteModal() {
+      if (adoptMode) return;
       writeAnimToken++;
       stopSpeaking();
       document.getElementById('modal-write').classList.add('hidden');
@@ -1924,6 +1961,8 @@
         wordsWrap.appendChild(wb);
       });
 
+      setAdoptUI();
+
       // 自動朗讀單一生字讀音
       speakText(item.char, false);
 
@@ -1955,6 +1994,7 @@
             onLoadCharDataSuccess: (charData) => {
               writeTotalStrokes = charData.strokes.length;
               badge.textContent = `準備就緒（共 ${writeTotalStrokes} 畫）請按「播放」`;
+              if (adoptMode) setTimeout(() => { if (adoptMode && !adoptWatched) playAutoStrokes(); }, 700);
             },
             onLoadCharDataError: () => {
               showWriteFallback(item.char);
@@ -1974,6 +2014,7 @@
       document.getElementById('write-fallback-char').textContent = ch;
       document.getElementById('write-fallback').classList.remove('hidden');
       document.getElementById('stroke-progress-badge').textContent = `楷體示範（共 ${CHARACTERS[writeIdx].totalStrokes} 畫）`;
+      if (adoptMode) setTimeout(markWriteWatched, 4000);
     }
 
     async function playAutoStrokes() {
@@ -1998,6 +2039,7 @@
 
       if (myToken !== writeAnimToken) return;
       badge.textContent = `✅ 書寫完成（共 ${writeTotalStrokes} 畫）`;
+      markWriteWatched();
 
       if (writeLooping) {
         await new Promise(r => setTimeout(r, 950));
@@ -2018,7 +2060,9 @@
       writeStrokeIdx++;
       document.getElementById('stroke-progress-badge').textContent = `單筆示範：第 ${step + 1} / ${writeTotalStrokes} 畫`;
       speakStrokeNumber(step + 1);
-      hanziWriterInstance.animateStroke(step);
+      hanziWriterInstance.animateStroke(step, {
+        onComplete: () => { if (step + 1 >= writeTotalStrokes) markWriteWatched(); }
+      });
     }
 
     function setStrokeSpeed(spd) {
@@ -2057,12 +2101,13 @@
     }
 
     function submitWriting() {
+      if (adoptMode) {
+        if (adoptWatched) releaseAdoptedFish();
+        return;
+      }
       const item = CHARACTERS[writeIdx];
       markMastered(item.id);
-      state.money += 100;
-      playSound('diamond');
-      updateHUD();
-      showToast('✨', `完成「${item.char}」書空練習！獲得 $100 獎金！`);
+      showToast('✨', `完成「${item.char}」書空練習！`);
       selectWriteChar((writeIdx + 1) % CHARACTERS.length);
     }
 
