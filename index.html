@@ -2216,11 +2216,9 @@
       document.getElementById('btn-pause').textContent = '⏸️';
 
       writeIdx = 0;
-      // 開局贈送兩條本課生字魚
-      spawnFish(tankW * 0.35, tankH * 0.45, CHARACTERS[0]);
-      spawnFish(tankW * 0.65, tankH * 0.52, CHARACTERS[1]);
+      // 開局不送魚：先看第一個字的筆順示範，看完才放出第一條魚
       updateHUD();
-      showToast('🐠', `${document.querySelector('.lesson-label').textContent}生字水族箱開張！點擊水面投餵飼料吧！`);
+      openWriteModal(0, true);
     }
 
     function openLessonPicker() {
