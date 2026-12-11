@@ -889,8 +889,9 @@
       if (state.money < 50) return;
       state.money -= 50;
       playSound('buy');
+      hideFishHint();
       updateHUD();
-      const charObj = pickNextCharForFish();
+      const charObj = state.fishes.length === 0 && state.masteredIds.size === 0 ? CHARACTERS[0] : pickNextCharForFish();
       openWriteModal(CHARACTERS.indexOf(charObj), true);
     }
 
@@ -2216,9 +2217,23 @@
       document.getElementById('btn-pause').textContent = '⏸️';
 
       writeIdx = 0;
-      // 開局不送魚：先看第一個字的筆順示範，看完才放出第一條魚
+      // 開局不送魚：箭頭提醒點「生字魚」買第一條魚（買了要先看筆順示範）
       updateHUD();
-      openWriteModal(0, true);
+      showFishHint();
+    }
+
+    function showFishHint() {
+      const hint = document.getElementById('fish-hint');
+      const slot = document.getElementById('slot-fish');
+      const r = slot.getBoundingClientRect();
+      hint.style.left = Math.max(8, r.left) + 'px';
+      document.getElementById('fish-hint-arrow').style.width = r.width + 'px';
+      hint.style.top = (r.bottom + 6) + 'px';
+      hint.classList.remove('hidden');
+    }
+
+    function hideFishHint() {
+      document.getElementById('fish-hint').classList.add('hidden');
     }
 
     function openLessonPicker() {
@@ -2243,7 +2258,10 @@
       ctx = canvas.getContext('2d');
       resizeAquarium();
 
-      window.addEventListener('resize', resizeAquarium);
+      window.addEventListener('resize', () => {
+        resizeAquarium();
+        if (!document.getElementById('fish-hint').classList.contains('hidden')) showFishHint();
+      });
       canvas.addEventListener('pointerdown', handleTankPointerDown);
 
       state.paused = true;
@@ -2251,5 +2269,14 @@
       requestAnimationFrame(gameLoop);
     };
   </script>
+  <!-- 開局提示：點生字魚買第一條魚 -->
+  <style>
+    @keyframes hintBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+    #fish-hint { animation: hintBounce 0.9s ease-in-out infinite; }
+  </style>
+  <div id="fish-hint" class="hidden fixed z-40 pointer-events-none flex flex-col items-start">
+    <div id="fish-hint-arrow" class="text-5xl leading-none drop-shadow-lg text-center">⬆️</div>
+    <div class="mt-1 px-4 py-2 rounded-2xl bg-amber-300 border-2 border-white text-amber-950 font-black text-base sm:text-lg shadow-xl whitespace-nowrap">點「生字魚」養第一條魚！</div>
+  </div>
 </body>
 </html>
