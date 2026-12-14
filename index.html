@@ -165,10 +165,10 @@
         </button>
 
         <!-- 6. 過關珊瑚彩蛋 (3 階段孵化過關) -->
-        <button id="slot-egg" onclick="buyEggPiece()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[84px] sm:min-w-[100px] flex flex-col items-center text-sky-950 shrink-0 !bg-gradient-to-b !from-amber-100 !to-amber-300 !border-amber-100" title="購買 3 階段珊瑚彩蛋即可孵化神獸過關！">
+        <button id="slot-egg" onclick="buyEggPiece()" class="shop-slot rounded-xl px-2.5 py-1.5 min-w-[84px] sm:min-w-[100px] flex flex-col items-center text-sky-950 shrink-0 !bg-gradient-to-b !from-amber-100 !to-amber-300 !border-amber-100" title="這課的字都學會，彩蛋就會孵化！點一下看還差什麼">
           <span id="icon-egg" class="text-xl sm:text-2xl leading-none">🥚</span>
           <span id="label-egg" class="text-xs sm:text-sm font-black leading-tight mt-0.5">彩蛋 0/3</span>
-          <span id="cost-egg" class="text-xs sm:text-sm font-black text-rose-800 bg-white/90 px-2 rounded-full mt-0.5">$300</span>
+          <span id="cost-egg" class="text-xs sm:text-sm font-black text-rose-800 bg-white/90 px-2 rounded-full mt-0.5">看進度</span>
         </button>
       </div>
 
@@ -270,7 +270,7 @@
       <div class="hidden xl:flex items-center gap-3 text-sm font-bold text-cyan-200/95">
         <span>🐟 小魚吃飼料變大魚</span>
         <span>💰 大魚會吐金幣與鑽石</span>
-        <span>🥚 買齊 3 階段彩蛋即過關</span>
+        <span>🥚 這課的字都學會，彩蛋就孵化</span>
       </div>
     </div>
   </footer>
@@ -578,11 +578,13 @@
       const sickIds = new Set(state.fishes.filter(f => f.sick).map(f => f.charObj.id));
       const weak = CHARACTERS.filter(c => sickIds.has(c.id) || isWeak(c));
       if (weak.length && Math.random() < 0.55) return randOf(weak);
+      const notYet = CHARACTERS.filter(c => !state.rightIds.has(c.id));
+      if (notYet.length && Math.random() < 0.6) return randOf(notYet);
       return randOf(CHARACTERS);
     }
     function recordAnswer(c, ok) {
       const s = STATS[c.char] || (STATS[c.char] = { w: 0, r: 0, streak: 0, lastWrong: '' });
-      if (ok) { s.r++; s.streak++; } else { s.w++; s.streak = 0; s.lastWrong = todayStr(); }
+      if (ok) { s.r++; s.streak++; state.rightIds.add(c.id); } else { s.w++; s.streak = 0; s.lastWrong = todayStr(); }
       saveStats();
       state.fishes.forEach(f => {
         if (f.charObj.id !== c.id) return;
@@ -828,6 +830,7 @@
       aliensDefeated: 0,
       nextAlienTimer: 36, // 秒
       masteredIds: new Set(),
+      rightIds: new Set(), // 這一局答對過的字
 
       fishes: [],
       foods: [],
@@ -981,8 +984,35 @@
       return state.foodCapLevel === 1 ? 3 : (state.foodCapLevel === 2 ? 6 : 10);
     }
 
-    function getEggCost() {
-      return state.eggPieces === 0 ? 300 : (state.eggPieces === 1 ? 500 : 800);
+    // 彩蛋三關：1 每個字的魚都養到（看過筆順）→ 2 每個字這一局都答對過 → 3 沒有待複習的字
+    function eggMissing() {
+      const notBought = CHARACTERS.filter(c => !state.masteredIds.has(c.id));
+      const notRight = CHARACTERS.filter(c => !state.rightIds.has(c.id));
+      const weak = CHARACTERS.filter(isWeak);
+      return [notBought, notRight, weak];
+    }
+    function eggStage() {
+      const m = eggMissing();
+      let s = 0;
+      while (s < 3 && m[s].length === 0) s++;
+      return s;
+    }
+    const EGG_STEPS = ['🐟 每個字的魚都養到（看過筆順）', '✅ 每個字都答對過一次', '💊 生病的魚都治好（待複習的字連續答對 2 次）'];
+    function checkEgg() {
+      if (!CHARACTERS.length || state.eggPieces >= 3) return;
+      const s = eggStage();
+      if (s <= state.eggPieces) return;
+      state.eggPieces = s;
+      playSound('victory');
+      if (typeof tankW !== 'undefined') spawnBurst(tankW / 2, tankH / 2, '#fde047', 26);
+      if (s >= 3) {
+        state.paused = true;
+        document.getElementById('vic-mastered').textContent = `${state.masteredIds.size} / ${CHARACTERS.length}`;
+        document.getElementById('vic-aliens').textContent = `${state.aliensDefeated} 隻`;
+        document.getElementById('modal-victory').classList.remove('hidden');
+      } else {
+        showToast('🥚', `彩蛋過了第 ${s} 關：${EGG_STEPS[s - 1].slice(2)}！`);
+      }
     }
 
     function buyFish() {
@@ -1058,23 +1088,14 @@
     }
 
     function buyEggPiece() {
-      if (state.paused || state.eggPieces >= 3) return;
-      const cost = getEggCost();
-      if (state.money < cost) return;
-      state.money -= cost;
-      state.eggPieces++;
-      playSound('victory');
-      spawnBurst(tankW / 2, tankH / 2, '#fde047', 26);
-
-      if (state.eggPieces >= 3) {
-        state.paused = true;
-        document.getElementById('vic-mastered').textContent = `${state.masteredIds.size} / ${CHARACTERS.length}`;
-        document.getElementById('vic-aliens').textContent = `${state.aliensDefeated} 隻`;
-        document.getElementById('modal-victory').classList.remove('hidden');
-      } else {
-        showToast('🥚', `獲得珊瑚彩蛋碎片 (${state.eggPieces}/3)！離孵化神獸更近一步！`);
-      }
-      updateHUD();
+      const m = eggMissing();
+      const line = (i) => {
+        const done = m[i].length === 0;
+        const list = m[i].slice(0, 10).map(c => c.char).join('、') + (m[i].length > 10 ? `…等 ${m[i].length} 字` : '');
+        return `<div class="text-left my-1.5">${done ? '✔️' : '⬜'} 第 ${i + 1} 關　${EGG_STEPS[i]}${done ? '' : `<br><span class="text-rose-600">還差：${list}</span>`}</div>`;
+      };
+      showMsg(state.eggPieces >= 3 ? '👑' : '🥚', state.eggPieces >= 3 ? '彩蛋已孵化！' : `珊瑚彩蛋 ${state.eggPieces}/3`, '');
+      document.getElementById('msg-body').innerHTML = line(0) + line(1) + line(2);
     }
 
     function continueEndless() {
@@ -1122,8 +1143,14 @@
       const eggIcons = ['🥚', '🐣', '✨', '👑'];
       document.getElementById('icon-egg').textContent = eggIcons[state.eggPieces];
       document.getElementById('label-egg').textContent = state.eggPieces >= 3 ? '已孵化!' : `彩蛋 ${state.eggPieces}/3`;
-      document.getElementById('cost-egg').textContent = state.eggPieces >= 3 ? '完成' : `$${getEggCost()}`;
-      document.getElementById('slot-egg').disabled = state.eggPieces >= 3 || state.money < getEggCost();
+      checkEgg();
+      document.getElementById('icon-egg').textContent = eggIcons[state.eggPieces];
+      document.getElementById('label-egg').textContent = state.eggPieces >= 3 ? '已孵化!' : `彩蛋 ${state.eggPieces}/3`;
+      if (state.eggPieces < 3 && CHARACTERS.length) {
+        const m = eggMissing()[state.eggPieces];
+        document.getElementById('cost-egg').textContent = `還差 ${m.length} 字`;
+      } else document.getElementById('cost-egg').textContent = state.eggPieces >= 3 ? '完成' : '看進度';
+      document.getElementById('slot-egg').disabled = false;
     }
 
     /* =========================================================================
@@ -2362,6 +2389,7 @@
       state.aliensDefeated = 0;
       state.nextAlienTimer = 36;
       state.masteredIds = new Set();
+      state.rightIds = new Set();
 
       state.fishes = [];
       state.foods = [];
