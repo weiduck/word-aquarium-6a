@@ -283,7 +283,7 @@
           <span class="text-3xl">🎓</span>
           <div>
             <h3 class="font-black text-lg sm:text-xl leading-tight">生字補給站（答對送 $60 + 黃金飼料雨）</h3>
-            <p class="text-sm font-bold text-amber-900/85">融合注音、部首、筆畫與課本成語填空</p>
+            <p class="text-sm font-bold text-amber-900/85">注音、部首、語詞填空、聽寫；答錯的字會回來再考</p>
           </div>
         </div>
         <button onclick="closeSupplyQuiz()" class="btn-press w-10 h-10 rounded-xl bg-amber-950/15 hover:bg-amber-950/25 font-black text-lg">✕</button>
@@ -555,6 +555,55 @@
       if (swaps.length > 1 && out.length < 3) add(swaps[0] + otherTones[0]);
       return out.slice(0, 3);
     }
+
+    /* 部首意思（只用在部首真的表示意思的字） */
+    const RAD_MEANING = {"手": "手的動作", "水": "水或液體", "木": "樹木、木頭", "口": "嘴巴（說話、吃、聲音）", "心": "心情、想法", "人": "人", "艸": "花草植物", "糸": "絲線、布料", "竹": "竹子", "言": "說話", "彳": "走路", "火": "火、熱", "土": "土地、泥土", "金": "金屬", "日": "太陽、時間", "肉": "身體", "辵": "走路、移動", "宀": "房子", "阜": "山坡、地形", "足": "腳", "頁": "頭", "衣": "衣服", "刀": "刀子、切割", "食": "吃東西", "魚": "魚", "車": "車子", "玉": "玉石、寶石", "禾": "稻穀、農作物", "門": "門", "力": "力氣", "示": "祭拜、祈福", "行": "道路", "米": "米、糧食", "石": "石頭", "馬": "馬", "酉": "酒", "舟": "船", "目": "眼睛", "走": "走路", "女": "女生", "虫": "蟲、小動物", "耒": "耕田", "鳥": "鳥", "雨": "天氣", "冫": "冰、寒冷", "疒": "生病", "牛": "牛", "革": "皮革", "广": "房屋", "羽": "羽毛、飛", "髟": "頭髮", "穴": "洞穴", "黑": "黑色", "角": "動物的角", "父": "父親", "豕": "豬", "麥": "麥子、麵粉", "甘": "甜味", "戶": "門戶、房間"};
+    const RAD_GROUP = {"口": "口言", "言": "口言", "足": "足彳辵走行", "彳": "足彳辵走行", "辵": "足彳辵走行", "走": "足彳辵走行", "行": "足彳辵走行", "肉": "肉頁目髟疒", "頁": "肉頁目髟疒", "目": "肉頁目髟疒", "髟": "肉頁目髟疒", "疒": "肉頁目髟疒", "宀": "宀广戶門", "广": "宀广戶門", "戶": "宀广戶門", "門": "宀广戶門", "水": "水冫雨", "冫": "水冫雨", "雨": "水冫雨", "艸": "艸木竹禾米麥耒", "木": "艸木竹禾米麥耒", "竹": "艸木竹禾米麥耒", "禾": "艸木竹禾米麥耒", "米": "艸木竹禾米麥耒", "麥": "艸木竹禾米麥耒", "耒": "艸木竹禾米麥耒", "火": "火", "土": "土石阜", "石": "土石阜", "阜": "土石阜", "金": "金玉", "玉": "金玉", "魚": "魚鳥虫馬牛豕羽角", "鳥": "魚鳥虫馬牛豕羽角", "虫": "魚鳥虫馬牛豕羽角", "馬": "魚鳥虫馬牛豕羽角", "牛": "魚鳥虫馬牛豕羽角", "豕": "魚鳥虫馬牛豕羽角", "羽": "魚鳥虫馬牛豕羽角", "角": "魚鳥虫馬牛豕羽角", "糸": "糸衣革", "衣": "糸衣革", "革": "糸衣革", "心": "心", "手": "手刀力", "刀": "手刀力", "力": "手刀力", "食": "食甘酉", "甘": "食甘酉", "酉": "食甘酉", "日": "日", "車": "車舟", "舟": "車舟", "人": "人女父", "女": "人女父", "父": "人女父", "示": "示", "穴": "穴", "黑": "黑"};
+    const SEMANTIC_CHARS = new Set("他仿住你依俐俠們傾優凌凝剝劃勃勞叫叼吁吶咂咳唯唾啜嘖嘗噪地坑垠垢塵墊壤妝家庭征徊徒徘復循忠怨恐悅悔惡惱惹愉愣憊懊懶房批抄抉把折抱抵抹抽招拼捕掀掛控措揉握揭援搔搞摟撈撐撞撫擇擊擤攝春昨暈暮曝朵朽杷枇枕架柱柳株根栽棍椰樓樽櫃汙江汽沉沫沸沾泉泛泡泣涉涕液溼滋滿潮潺濾瀉瀰灣灶炭烤焦焰熄熬熾燒爐爸牲犧珊瑚瑤甜痘瘦眺瞞瞬研碑礁祈福積竄笆箭簡簸籠籬粉糖糧絨網縫纏翔耕耘肌肩脣腫腮膝臂艇艘艙艾花芽苞茂荒蓬蔓蔬蕉藤藻螺街衫袖裡複襯觸訓訝註詫話誌說請論譯豚起跆跌跚跡蹣躡軌載輪迅速達避酒酣醅鎂鎖鏡鑼鑽開闊陌隕隙霾鞋鞏顛顫飢飧餅餵駕騎騰鬚鮮鯊鯨鳳鷹麵黝");
+    function radMeaningOf(c) { return (SEMANTIC_CHARS.has(c.char) && c.char !== c.radical && RAD_MEANING[c.radical]) ? RAD_MEANING[c.radical] : null; }
+
+    /* 錯字記錄：存在這台電腦的瀏覽器裡，關掉再開還在 */
+    const STORE_KEY = 'wa-stats:' + Object.values(LESSONS).map(L => L.chars[0].char).join('');
+    let STATS = {};
+    try { STATS = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { STATS = {}; }
+    function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+    function saveStats() { try { localStorage.setItem(STORE_KEY, JSON.stringify(STATS)); } catch (e) {} }
+    function isWeak(c) { const s = STATS[c.char]; return !!(s && s.w > 0 && s.streak < 2); }
+    function isOldWeak(c) { return isWeak(c) && STATS[c.char].lastWrong !== todayStr(); }
+    function randOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+    // 出題選字：前幾天錯的字最優先，其次是生病的魚和今天錯的字，再來才隨機
+    function pickQuizChar() {
+      const old = CHARACTERS.filter(isOldWeak);
+      if (old.length && Math.random() < 0.7) return randOf(old);
+      const sickIds = new Set(state.fishes.filter(f => f.sick).map(f => f.charObj.id));
+      const weak = CHARACTERS.filter(c => sickIds.has(c.id) || isWeak(c));
+      if (weak.length && Math.random() < 0.55) return randOf(weak);
+      return randOf(CHARACTERS);
+    }
+    function recordAnswer(c, ok) {
+      const s = STATS[c.char] || (STATS[c.char] = { w: 0, r: 0, streak: 0, lastWrong: '' });
+      if (ok) { s.r++; s.streak++; } else { s.w++; s.streak = 0; s.lastWrong = todayStr(); }
+      saveStats();
+      state.fishes.forEach(f => {
+        if (f.charObj.id !== c.id) return;
+        if (!ok && !f.sick) {
+          f.sick = true;
+          addFloatText(f.x, f.y - 34, `🤒「${c.char}」生病了！答對才會好`, '#bef264');
+        } else if (ok && f.sick && !isWeak(c)) {
+          f.sick = false;
+          spawnBurst(f.x, f.y, '#34d399', 14);
+          addFloatText(f.x, f.y - 34, `💊「${c.char}」康復了！`, '#6ee7b7');
+        } else if (ok && f.sick) {
+          addFloatText(f.x, f.y - 34, `💊 再答對一次「${c.char}」就康復`, '#6ee7b7');
+        }
+      });
+    }
+    function clearStats() {
+      if (!confirm('要清除這台電腦上所有的錯字記錄嗎？')) return;
+      STATS = {}; saveStats();
+      state.fishes.forEach(f => f.sick = false);
+      openGalleryModal();
+    }
     let currentLesson = null;
     let CHARACTERS = [];
     let VOCAB_QUESTIONS = [];
@@ -759,6 +808,7 @@
 
     function speakSupplyQuestion() {
       if (!currentSupplyQ) return;
+      if (currentSupplyQ.speak) { speakText(currentSupplyQ.speak, true); return; }
       const cleanQ = currentSupplyQ.question.replace(/＿＿/g, '什麼');
       speakText(cleanQ, true);
     }
@@ -850,6 +900,7 @@
       const charObj = forcedChar || pickNextCharForFish();
       markMastered(charObj.id);
       const fish = {
+        sick: isWeak(charObj),
         id: Math.random().toString(36).slice(2),
         charObj,
         x: x ?? (80 + Math.random() * Math.max(100, tankW - 160)),
@@ -1100,7 +1151,7 @@
     }
 
     function loadAlienQuiz() {
-      const c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+      const c = pickQuizChar();
       const distractors = shuffle(CHARACTERS.filter(x => x.id !== c.id)).slice(0, 3).map(x => x.char);
       const options = shuffle([c.char, ...distractors]);
 
@@ -1131,6 +1182,7 @@
     function handleAlienQuizAnswer(selected) {
       if (!state.alien || !state.alienQuestion) return;
       if (selected === state.alienQuestion.answer) {
+        if (!state.alienQuestion.missed) recordAnswer(state.alienQuestion.charObj, true);
         playSound('superlaser');
         markMastered(state.alienQuestion.charObj.id);
         const dmg = Math.ceil(state.alien.maxHp * 0.52);
@@ -1140,6 +1192,7 @@
         if (state.alien) loadAlienQuiz();
       } else {
         playSound('wrong');
+        if (!state.alienQuestion.missed) { state.alienQuestion.missed = true; recordAnswer(state.alienQuestion.charObj, false); }
         addFloatText(state.alien.x, state.alien.y - 40, '✖ 射偏了！再試一次', '#fda4af');
       }
     }
@@ -1325,7 +1378,7 @@
         }
 
         // 產出金幣計時 (飽食且長到中魚以上才會產幣)
-        if (f.stage >= 2 && f.hunger > 25) {
+        if (f.stage >= 2 && f.hunger > 25 && !f.sick) {
           f.coinTimer -= dt;
           if (f.coinTimer <= 0) {
             f.coinTimer = f.stage === 3 ? (6.5 + Math.random() * 2.5) : (7.5 + Math.random() * 3);
@@ -1673,7 +1726,7 @@
       const rx = f.stage === 1 ? 28 : (f.stage === 2 ? 36 : 46);
       const ry = f.stage === 1 ? 19 : (f.stage === 2 ? 25 : 31);
       const isHungry = f.hunger < 38;
-      const bodyColor = isHungry ? '#84cc16' : f.charObj.color;
+      const bodyColor = f.sick ? '#94a3b8' : (isHungry ? '#84cc16' : f.charObj.color);
       const tailWag = Math.sin(f.wigglePhase) * 6;
 
       ctx.save();
@@ -1730,6 +1783,13 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillText(f.charObj.char, -f.facing * 4, 1);
 
+      // 生病標記：答錯的字，答對才會好、才會再生金幣
+      if (f.sick) {
+        ctx.font = 'bold 15px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#d9f99d';
+        ctx.fillText('🤒 要複習', 0, -ry - (f.stage === 3 ? 26 : 10) - (isHungry ? 18 : 0));
+      }
+
       // 飢餓提醒小圖示
       if (isHungry) {
         ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
@@ -1785,8 +1845,10 @@
 
     function loadSupplyQuestion() {
       supplyAnswered = false;
-      const mode = Math.floor(Math.random() * 3); // 0: 注音, 1: 部首/筆畫, 2: 語詞填空
-      const c = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+      const mode = Math.floor(Math.random() * 4); // 0: 注音, 1: 部首／部首意思, 2: 語詞填空, 3: 聽寫
+      const c = pickQuizChar();
+      if (mode === 3) { loadDictation(c); return; }
+      document.getElementById('sq-options').className = 'grid grid-cols-2 gap-3';
 
       let tag = '';
       let bigChar = '';
@@ -1803,8 +1865,9 @@
         answer = c.zhuyin;
         options = shuffle([c.zhuyin, ...c.wrongZhuyin]);
       } else if (mode === 1) {
-        const askRadical = Math.random() < 0.5;
-        tag = '🔍 部首筆畫偵探';
+        const meaning = radMeaningOf(c);
+        const askRadical = !meaning || Math.random() < 0.4;
+        tag = askRadical ? '🔍 部首偵探' : '🧩 部首猜意思';
         bigChar = c.char;
         if (askRadical) {
           question = `請問「${c.char}」的部首是什麼部？`;
@@ -1813,17 +1876,15 @@
           const allRads = [...new Set(CHARACTERS.map(x => `${x.radical}部`))].filter(r => r !== answer);
           options = shuffle([answer, ...shuffle(allRads).slice(0, 3)]);
         } else {
-          question = `請問「${c.char}」的總筆畫數是幾畫？`;
-          hint = `提示：部首是「${c.radical}」部`;
-          answer = `${c.totalStrokes} 畫`;
-          const distractors = new Set();
-          [-2, -1, 1, 2, 3].forEach(d => {
-            if (c.totalStrokes + d > 3) distractors.add(`${c.totalStrokes + d} 畫`);
-          });
-          options = shuffle([answer, ...shuffle([...distractors]).slice(0, 3)]);
+          question = `「${c.char}」是「${c.radical}」部，這個部首跟什麼有關？`;
+          hint = `提示：想想「${c.words[0]}」是什麼意思`;
+          answer = meaning;
+          const myGroup = RAD_GROUP[c.radical] || c.radical;
+          const pool = [...new Set(Object.entries(RAD_MEANING).filter(([r]) => (RAD_GROUP[r] || r) !== myGroup).map(([, m]) => m))];
+          options = shuffle([answer, ...shuffle(pool).slice(0, 3)]);
         }
       } else {
-        const vq = VOCAB_QUESTIONS[Math.floor(Math.random() * VOCAB_QUESTIONS.length)];
+        const vq = VOCAB_QUESTIONS.find(q => q.charId === c.id) || randOf(VOCAB_QUESTIONS);
         const vc = CHARACTERS.find(x => x.id === vq.charId) || c;
         tag = '🪸 海底語詞填空';
         bigChar = '';
@@ -1864,11 +1925,52 @@
       });
     }
 
+    // 聽寫：念語詞 → 寫在白板或紙上 → 看答案 → 自己按寫對／寫錯
+    function loadDictation(c) {
+      supplyAnswered = false;
+      const word = c.words.find(w => w.length >= 2 && w.includes(c.char)) || c.words[0] || c.char;
+      const masked = word.split('').map(ch => ch === c.char ? '＿' : ch).join('');
+      const speak = word === c.char ? `${c.char}，${c.char}` : `${word}的${c.char}`;
+      currentSupplyQ = { charObj: c, question: masked, answer: 'ok', options: [], selfCheck: true, speak };
+      document.getElementById('sq-tag').textContent = '✍️ 聽寫挑戰';
+      const big = document.getElementById('sq-bigchar');
+      big.textContent = masked;
+      big.classList.remove('hidden');
+      document.getElementById('sq-question').textContent = `聽老師念，把「＿」這個字寫在白板或紙上`;
+      document.getElementById('sq-hint').textContent = `寫好了再按「看答案」。聽不清楚就按「🔊 朗讀題目」`;
+      document.getElementById('sq-feedback').classList.add('hidden');
+      const wrap = document.getElementById('sq-options');
+      wrap.className = 'grid grid-cols-1 gap-3';
+      wrap.innerHTML = '';
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'btn-press py-5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-2xl shadow-md';
+      show.textContent = '👀 寫好了，看答案';
+      show.onclick = () => {
+        big.textContent = word;
+        document.getElementById('sq-question').textContent = `答案是「${c.char}」（${c.zhuyin}）。你寫對了嗎？`;
+        document.getElementById('sq-hint').textContent = '筆畫、部件都要對才算寫對';
+        wrap.className = 'grid grid-cols-2 gap-3';
+        wrap.innerHTML = '';
+        [['ok', '✅ 寫對了', 'bg-emerald-100 border-emerald-400 text-emerald-900'], ['ng', '❌ 寫錯了', 'bg-rose-100 border-rose-400 text-rose-900']].forEach(([v, t, cls]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `btn-press py-5 rounded-2xl border-2 font-black text-2xl ${cls}`;
+          b.textContent = t;
+          b.onclick = () => handleSupplyAnswer(v, b);
+          wrap.appendChild(b);
+        });
+      };
+      wrap.appendChild(show);
+      setTimeout(() => speakText(speak, true), 250);
+    }
+
     function handleSupplyAnswer(selected, btnEl) {
       if (supplyAnswered || !currentSupplyQ) return;
       supplyAnswered = true;
 
-      const isCorrect = selected === currentSupplyQ.answer;
+      const isCorrect = currentSupplyQ.selfCheck ? selected === 'ok' : selected === currentSupplyQ.answer;
+      recordAnswer(currentSupplyQ.charObj, isCorrect);
       const fb = document.getElementById('sq-feedback');
       const fbTitle = document.getElementById('sq-fb-title');
       const fbTip = document.getElementById('sq-fb-tip');
@@ -1877,7 +1979,7 @@
       // 標示對錯按鈕樣式
       document.querySelectorAll('#sq-options button').forEach(b => {
         b.disabled = true;
-        if (b.textContent === currentSupplyQ.answer) {
+        if (!currentSupplyQ.selfCheck && b.textContent === currentSupplyQ.answer) {
           b.className = 'py-3.5 px-3 rounded-2xl bg-emerald-100 border-2 border-emerald-500 font-black text-xl sm:text-2xl text-emerald-900';
         }
       });
@@ -1896,11 +1998,14 @@
         fbTitle.textContent = '🎉 答對了！獲得 $60 貝殼幣 ＋ 黃金飼料雨！';
       } else {
         playSound('wrong');
-        btnEl.className = 'py-3.5 px-3 rounded-2xl bg-rose-100 border-2 border-rose-500 font-black text-xl sm:text-2xl text-rose-900';
+        if (!currentSupplyQ.selfCheck) btnEl.className = 'py-3.5 px-3 rounded-2xl bg-rose-100 border-2 border-rose-500 font-black text-xl sm:text-2xl text-rose-900';
         fb.className = 'rounded-2xl p-4 border-2 mt-4 bg-rose-50 border-rose-300';
         fbTitle.className = 'font-black text-base sm:text-lg mb-1.5 text-rose-800';
-        fbTitle.textContent = `💡 再接再厲！正確答案是「${currentSupplyQ.answer}」`;
+        fbTitle.textContent = currentSupplyQ.selfCheck
+          ? `💡 沒關係！看「${c.char}」的筆順，再寫一次`
+          : `💡 再接再厲！正確答案是「${currentSupplyQ.answer}」`;
       }
+      if (!isCorrect) fbTitle.insertAdjacentHTML('beforeend', `<button type="button" onclick="closeSupplyQuiz(); openWriteModal(${CHARACTERS.indexOf(c)});" class="btn-press ml-2 px-2.5 py-1 rounded-lg bg-rose-500 text-white text-sm font-black align-middle">✍️ 看筆順</button>`);
 
       fbTip.textContent = `【${c.char}（${c.zhuyin}）】${c.radical}部・共 ${c.totalStrokes} 畫。小叮嚀：${c.tip}`;
       fb.classList.remove('hidden');
@@ -2173,9 +2278,16 @@
       state.paused = true;
       const grid = document.getElementById('gallery-grid');
       grid.innerHTML = '';
+      const weakNow = CHARACTERS.filter(isWeak);
+      const head = document.createElement('div');
+      head.className = 'col-span-full rounded-2xl p-3 border-2 bg-lime-50 border-lime-300 flex flex-wrap items-center justify-between gap-2';
+      head.innerHTML = `<div class="font-black text-lime-900">🤒 待複習：${weakNow.length ? weakNow.map(c => c.char).join('、') : '目前沒有'}<span class="block text-xs font-bold text-lime-700">答錯的字要連續答對 2 次才算複習完。記錄存在這台電腦，關掉再開還在。</span></div><button type="button" onclick="clearStats()" class="btn-press px-3 py-1.5 rounded-lg bg-white border border-lime-400 text-lime-900 font-black text-sm">🗑️ 清除記錄</button>`;
+      grid.appendChild(head);
 
       CHARACTERS.forEach((c, idx) => {
         const mastered = state.masteredIds.has(c.id);
+        const st = STATS[c.char];
+        const weakBadge = isWeak(c) ? `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-lime-200 text-lime-900">🤒 待複習・錯 ${st.w} 次</span>` : (st && st.w ? `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">錯過 ${st.w} 次・已複習</span>` : '');
         const card = document.createElement('div');
         card.className = `rounded-2xl p-3.5 border-2 transition ${
           mastered ? 'bg-emerald-50/90 border-emerald-300' : 'bg-slate-50 border-slate-200'
@@ -2197,6 +2309,7 @@
                   <span class="text-xs font-black px-2 py-0.5 rounded-full ${mastered ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}">${mastered ? '已復育' : '未點亮'}</span>
                 </div>
                 <div class="text-sm font-bold text-slate-600 mt-0.5">${c.radical}部・共 ${c.totalStrokes} 畫</div>
+                <div class="mt-1">${weakBadge}</div>
               </div>
             </div>
             <div class="flex flex-col gap-1.5">
@@ -2301,6 +2414,8 @@
       loadLesson(n);
       document.getElementById('modal-lesson').classList.add('hidden');
       resetGame();
+      const old = CHARACTERS.filter(isOldWeak);
+      if (old.length) setTimeout(() => showToast('🩺', `上次答錯、今天要複習：${old.map(c => c.char).join('、')}`), 900);
     }
 
     /* =========================================================================
